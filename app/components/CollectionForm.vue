@@ -33,6 +33,20 @@
           <button type="button" class="btn-remove" @click="removeImage">✕</button>
         </div>
 
+        <label>
+          Теги (через запятую)
+          <input
+            v-model="tagsInput"
+            type="text"
+            placeholder="винтаж, часы, лего"
+          />
+        </label>
+
+        <label class="checkbox-label">
+          <input type="checkbox" v-model="isPublic" />
+          <span>Публичная коллекция</span>
+        </label>
+
         <div class="actions">
           <button type="button" class="btn-secondary" @click="$emit('close')">
             Отмена
@@ -47,34 +61,34 @@
 <script setup lang="ts">
 const emit = defineEmits<{
   close: []
-  save: [data: { title: string; description: string; imageFile: File | null }]
+  save: [data: { title: string; description: string; image: string | null; isPublic: boolean; tags: string[] }]
 }>()
 
 const title = ref('')
 const description = ref('')
-const imageFile = ref<File | null>(null)
-const imagePreview = ref<string | null>(null)
+const image = ref<string | null>(null)
+const tagsInput = ref('')
+const isPublic = ref(false)
+const imagePreview = computed(() => image.value)
 
 const onFile = (e: Event) => {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
-  imageFile.value = file
   const reader = new FileReader()
-  reader.onload = () => { imagePreview.value = reader.result as string }
+  reader.onload = () => { image.value = reader.result as string }
   reader.readAsDataURL(file)
 }
 
-const removeImage = () => { 
-  imageFile.value = null
-  imagePreview.value = null
-}
+const removeImage = () => { image.value = null }
 
 const onSubmit = () => {
   if (!title.value.trim()) return
   emit('save', {
     title: title.value.trim(),
     description: description.value.trim(),
-    imageFile: imageFile.value,
+    image: image.value,
+    isPublic: isPublic.value,
+    tags: tagsInput.value.split(',').map(t => t.trim()).filter(Boolean)
   })
 }
 </script>
@@ -111,6 +125,17 @@ label {
   font-size: 13px;
   font-weight: 600;
   color: #444;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  margin: 0;
 }
 
 input[type="text"],

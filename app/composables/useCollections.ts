@@ -5,6 +5,8 @@ export interface Collection {
   image_url: string | null
   created_at: string
   user_id: string
+  is_public: boolean
+  tags: string[]
 }
 
 export const useCollections = () => {
@@ -39,6 +41,24 @@ export const useCollections = () => {
     return data
   }
 
+  const fetchSimilarPublicCollections = async (tags: string[], currentId: string): Promise<Collection[]> => {
+    if (!tags || tags.length === 0) return []
+    
+    const { data, error } = await supabase
+      .from('collections')
+      .select('*')
+      .eq('is_public', true)
+      .neq('id', currentId)
+      .overlaps('tags', tags)
+      .limit(4)
+
+    if (error) {
+      console.error('Ошибка поиска похожих коллекций:', error.message)
+      return []
+    }
+    return data || []
+  }
+
   const uploadImage = async (file: File): Promise<string | null> => {
     try {
       const formData = new FormData()
@@ -56,40 +76,57 @@ export const useCollections = () => {
     }
   }
 
-  const addCollection = async (data: { title: string; description: string; imageFile: File | null }) => {
-    let imageUrl = null
+  let isSubmitting = false
 
-    if (data.imageFile) {
-      imageUrl = await uploadImage(data.imageFile)
-      if (!imageUrl) return null
+  const addCollection = async (data: { 
+    title: string; 
+    description: string; 
+    imageFile: File | null; 
+    isPublic: boolean; 
+    tags: string[] 
+  }) => {
+    if (isSubmitting) return null
+    isSubmitting = true
+
+    try {
+      let imageUrl = null
+
+      if (data.imageFile) {
+        imageUrl = await uploadImage(data.imageFile)
+        if (!imageUrl) return null
+      }
+
+      const { data: inserted, error } = await supabase
+        .from('collections')
+        .insert([
+          {
+            title: data.title,
+            description: data.description,
+            image_url: imageUrl,
+            is_public: data.isPublic,
+            tags: data.tags
+          },
+        ] as any)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Ошибка вставки:', error.message)
+        return null
+      }
+
+      await fetchCollections()
+      return inserted
+    } finally {
+      isSubmitting = false
     }
-
-    const { data: inserted, error } = await supabase
-      .from('collections')
-      .insert([
-        {
-          title: data.title,
-          description: data.description,
-          image_url: imageUrl,
-          user_id: user.value?.id
-        },
-      ] as any)
-      .select()
-      .single()
-
-    if (error) {
-      console.error('Ошибка вставки:', error.message)
-      return null
-    }
-
-    await fetchCollections()
-    return inserted
   }
 
   return {
     collections,
     fetchCollections,
     fetchCollectionById,
+    fetchSimilarPublicCollections,
     addCollection,
   }
 }
