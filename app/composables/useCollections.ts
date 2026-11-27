@@ -4,10 +4,12 @@ export interface Collection {
   description: string
   image_url: string | null
   created_at: string
+  user_id: string
 }
 
 export const useCollections = () => {
   const supabase = useSupabaseClient() as any
+  const user = useSupabaseUser()
   const collections = ref<Collection[]>([])
 
   const fetchCollections = async () => {
@@ -69,6 +71,7 @@ export const useCollections = () => {
           title: data.title,
           description: data.description,
           image_url: imageUrl,
+          user_id: user.value?.id
         },
       ] as any)
       .select()

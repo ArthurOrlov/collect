@@ -17,7 +17,7 @@
     <div class="items-section">
       <div class="items-header">
         <h2>Предметы в коллекции</h2>
-        <button v-if="user" class="btn-primary" @click="openCreateForm">
+        <button v-if="user" class="btn-primary" @click="handleAddClick">
           + Добавить предмет
         </button>
       </div>
@@ -43,6 +43,12 @@
       @close="closeForm"
       @save="onSave"
     />
+
+    <LimitModal
+      v-if="showLimitModal"
+      text="В рамках вашего тарифа вы можете создать не более 15-ти карточек коллекции. Оформите Premium для снятия ограничений."
+      @close="showLimitModal = false"
+    />
   </div>
 
   <div v-else class="not-found">
@@ -57,12 +63,15 @@ import type { Item } from '~/composables/useItems'
 const route = useRoute()
 const { fetchCollectionById } = useCollections()
 const { items, fetchItems, addItem, updateItem, deleteItem } = useItems()
+const { isPremium, fetchProfile } = useUserProfile()
 const user = useSupabaseUser()
 const collection = ref<Collection | null>(null)
 const showForm = ref(false)
+const showLimitModal = ref(false)
 const itemToEdit = ref<Item | null>(null)
 
 onMounted(async () => {
+  await fetchProfile()
   const id = route.params.id as string
   collection.value = await fetchCollectionById(id)
   
@@ -70,6 +79,14 @@ onMounted(async () => {
     await fetchItems(id)
   }
 })
+
+const handleAddClick = () => {
+  if (!isPremium.value && items.value.length >= 15) {
+    showLimitModal.value = true
+    return
+  }
+  openCreateForm()
+}
 
 const openCreateForm = () => {
   itemToEdit.value = null

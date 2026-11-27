@@ -4,7 +4,7 @@
       <h1>Мои коллекции</h1>
       
       <div v-if="user">
-        <button class="btn-primary" @click="showForm = true">
+        <button class="btn-primary" @click="handleAddClick">
           + Добавить коллекцию
         </button>
         <button class="btn-secondary" @click="logout">
@@ -34,6 +34,12 @@
       @close="showForm = false"
       @save="onSave"
     />
+
+    <LimitModal
+      v-if="showLimitModal"
+      text="По вашему тарифу возможно создать не более 3-х коллекций. Оформите Premium для снятия ограничений."
+      @close="showLimitModal = false"
+    />
   </div>
 </template>
 
@@ -41,13 +47,25 @@
 import type { Collection } from '~/composables/useCollections'
 
 const { collections, addCollection, fetchCollections } = useCollections()
+const { isPremium, fetchProfile } = useUserProfile()
 const user = useSupabaseUser()
 const supabase = useSupabaseClient()
-const showForm = ref(false)
 
-onMounted(() => {
-  fetchCollections()
+const showForm = ref(false)
+const showLimitModal = ref(false)
+
+onMounted(async () => {
+  await fetchProfile()
+  await fetchCollections()
 })
+
+const handleAddClick = () => {
+  if (!isPremium.value && collections.value.length >= 3) {
+    showLimitModal.value = true
+    return
+  }
+  showForm.value = true
+}
 
 const onSave = async (data: { title: string; description: string; imageFile: File | null }) => {
   await addCollection(data)
