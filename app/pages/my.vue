@@ -1,0 +1,171 @@
+<template>
+  <div class="container page">
+    <div class="page-header">
+      <div>
+        <h1>Мои коллекции</h1>
+        <p class="page-sub">Всё, что вы собираете, в одном месте</p>
+      </div>
+
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary" @click="showShare = true">
+          <AppIcon name="share" />
+          Поделиться профилем
+        </button>
+        <button type="button" class="btn btn-primary" @click="handleAddClick">
+          <AppIcon name="plus" />
+          Добавить коллекцию
+        </button>
+      </div>
+    </div>
+
+    <div v-if="collections.length === 0" class="empty">
+      Пока нет коллекций. Создайте первую.
+      <div>
+        <button type="button" class="btn btn-primary" @click="handleAddClick">Создать коллекцию</button>
+      </div>
+    </div>
+
+    <div v-else class="grid">
+      <CollectionCard
+        v-for="c in collections"
+        :key="c.id"
+        :collection="c"
+      />
+    </div>
+
+    <section class="recommended">
+      <h2 class="section-title">Рекомендуемые коллекции</h2>
+
+      <TagFilter v-model="selectedPath" :collections="recommended" />
+
+      <div v-if="slides.length === 0" class="empty">
+        {{ selectedPath.length ? 'В этой категории пока нет коллекций' : 'Пока нет рекомендуемых коллекций' }}
+      </div>
+
+      <RecommendedSlider v-else :items="slides" />
+    </section>
+
+    <CollectionForm
+      v-if="showForm"
+      :saving="saving"
+      :extra-tags="customTags"
+      @close="showForm = false"
+      @save="onSave"
+    />
+
+    <LimitModal
+      v-if="showLimitModal"
+      text="В вашем аккаунте можно создать не более 3 коллекций."
+      @close="showLimitModal = false"
+    />
+
+    <ShareModal
+      v-if="showShare && profileUrl"
+      :url="profileUrl"
+      @close="showShare = false"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { Collection } from '~/composables/useCollections'
+
+useHead({ title: 'Мои коллекции — lil collect' })
+
+const route = useRoute()
+const router = useRouter()
+const user = useSupabaseUser()
+const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
+const { isPremium, fetchProfile } = useUserProfile()
+
+const showForm = ref(false)
+const showLimitModal = ref(false)
+const showShare = ref(false)
+const saving = ref(false)
+
+const MAX_SLIDES = 20
+
+const selectedPath = ref<string[]>([])
+const slides = ref<Collection[]>([])
+
+const userId = computed<string | null>(() => (user.value as any)?.sub ?? (user.value as any)?.id ?? null)
+
+const profileUrl = computed(() =>
+  import.meta.client && userId.value ? `${window.location.origin}/u/${userId.value}` : ''
+)
+
+const customTags = computed(() =>
+  rankTags([...recommended.value.map(c => c.tags), ...collections.value.map(c => c.tags)])
+    .filter(t => !isTaxonomyTag(t))
+)
+
+function shuffle<T>(list: T[]): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j]!, a[i]!]
+  }
+  return a
+}
+
+function reshuffle() {
+  const prefix = selectedPath.value
+  const pool = prefix.length
+    ? recommended.value.filter(c => (c.tags ?? []).some(t => matchesPrefix(t, prefix)))
+    : recommended.value
+  slides.value = shuffle(pool).slice(0, MAX_SLIDES)
+}
+
+watch([recommended, selectedPath], reshuffle)
+
+onMounted(async () => {
+  await Promise.all([
+    fetchProfile(),
+    fetchCollections(),
+    fetchRecommendedCollections()
+  ])
+
+  if (route.query.new) {
+    await router.replace({ query: {} })
+    handleAddClick()
+  }
+})
+
+const handleAddClick = () => {
+  if (!isPremium.value && collections.value.length >= 3) {
+    showLimitModal.value = true
+    return
+  }
+  showForm.value = true
+}
+
+const onSave = async (data: {
+  title: string
+  description: string
+  imageFile: File | null
+  isPublic: boolean
+  tags: string[]
+}) => {
+  if (saving.value) return
+  saving.value = true
+  try {
+    await addCollection(data)
+    showForm.value = false
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.page-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.recommended {
+  margin-top: 64px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+}
+</style>

@@ -1,7 +1,7 @@
 <template>
-  <div class="modal-overlay" @click="$emit('close')">
-    <img :src="imageUrl" alt="Full size" class="full-image" @click.stop />
-    <button class="close-btn" @click="$emit('close')">✕</button>
+  <div class="overlay" @click="$emit('close')" @keydown.esc="$emit('close')">
+    <img :src="imageUrl" alt="Фото" class="full-image" @click.stop />
+    <button type="button" class="close-btn" aria-label="Закрыть" @click="$emit('close')">✕</button>
   </div>
 </template>
 
@@ -11,37 +11,40 @@ defineEmits<{ close: [] }>()
 </script>
 
 <style scoped>
-.modal-overlay {
+.overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
+  z-index: 300;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 999;
-  padding: 20px;
+  padding: 24px;
+  background: rgba(245, 248, 243, 0.96);
   cursor: zoom-out;
 }
 .full-image {
   max-width: 100%;
-  max-height: 100vh;
+  max-height: 100%;
   object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  cursor: default;
 }
 .close-btn {
   position: absolute;
   top: 20px;
   right: 20px;
-  background: #fff;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 20px;
-  cursor: pointer;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--text-2);
+  transition: background .15s;
 }
+.close-btn:hover { background: var(--surface-muted); }
 </style>

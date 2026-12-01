@@ -13,11 +13,21 @@ export const useCollections = () => {
   const supabase = useSupabaseClient() as any
   const user = useSupabaseUser()
   const collections = ref<Collection[]>([])
+  const recommended = ref<Collection[]>([])
+
+  const getUserId = (): string | null => (user.value as any)?.sub ?? (user.value as any)?.id ?? null
 
   const fetchCollections = async () => {
+    const userId = getUserId()
+    if (!userId) {
+      collections.value = []
+      return
+    }
+
     const { data, error } = await supabase
       .from('collections')
       .select('*')
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -25,6 +35,42 @@ export const useCollections = () => {
       return
     }
     collections.value = data || []
+  }
+
+  const fetchRecommendedCollections = async (limit = 200) => {
+    const userId = getUserId()
+
+    let query = supabase
+      .from('collections')
+      .select('*')
+      .eq('is_public', true)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+
+    if (userId) query = query.neq('user_id', userId)
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error('Ошибка загрузки рекомендуемых коллекций:', error.message)
+      return
+    }
+    recommended.value = data || []
+  }
+
+  const fetchPublicCollectionsByUser = async (userId: string): Promise<Collection[]> => {
+    const { data, error } = await supabase
+      .from('collections')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_public', true)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Ошибка загрузки публичных коллекций:', error.message)
+      return []
+    }
+    return data || []
   }
 
   const fetchCollectionById = async (id: string): Promise<Collection | null> => {
@@ -96,10 +142,17 @@ export const useCollections = () => {
         if (!imageUrl) return null
       }
 
+      const userId = getUserId()
+      if (!userId) {
+        console.error('Ошибка вставки: пользователь не авторизован')
+        return null
+      }
+
       const { data: inserted, error } = await supabase
         .from('collections')
         .insert([
           {
+            user_id: userId,
             title: data.title,
             description: data.description,
             image_url: imageUrl,
@@ -124,7 +177,10 @@ export const useCollections = () => {
 
   return {
     collections,
+    recommended,
     fetchCollections,
+    fetchRecommendedCollections,
+    fetchPublicCollectionsByUser,
     fetchCollectionById,
     fetchSimilarPublicCollections,
     addCollection,

@@ -1,129 +1,809 @@
 <template>
-  <div>
-    <div class="page-header">
-      <h1>Мои коллекции</h1>
-      
-      <div v-if="user">
-        <button class="btn-primary" @click="handleAddClick">
-          + Добавить коллекцию
-        </button>
-        <button class="btn-secondary" @click="logout">
-          Выйти
-        </button>
+  <div class="landing" :class="{ 'deck-on': deckMode }">
+    <div ref="deckEl" class="deck" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+      <div class="track" :style="{ '--i': index }">
+        <section class="slide s-hero" :class="{ 'is-active': index === 0 }" data-slide="top">
+          <div class="hero-waves">
+            <HeroWaves />
+          </div>
+
+          <div class="hero-copy">
+            <p class="kicker reveal" style="--d: 0ms">Каталог коллекционеров</p>
+
+            <h1 class="reveal" style="--d: 80ms">
+              <span class="line">Добро пожаловать</span>
+              <span class="line">в <b>lil collect</b></span>
+            </h1>
+
+            <div class="hero-row">
+              <p class="lead reveal" style="--d: 180ms">
+                Выкладывайте свои коллекции, смотрите похожие, а наш ИИ-помощник подскажет,
+                чего не хватает до полного комплекта и какую похожую коллекцию вы можете собрать.
+              </p>
+              <div class="hero-actions reveal" style="--d: 260ms">
+                <NuxtLink :to="startLink" class="btn btn-orange btn-lg">
+                  Создать первую коллекцию
+                  <AppIcon name="arrow" />
+                </NuxtLink>
+                <button type="button" class="link-light" @click="jump('examples')">Смотреть примеры</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="scroll-hint" @click="go(index + 1)">
+            <span>Листайте вниз</span>
+            <AppIcon name="arrow" />
+          </button>
+        </section>
+
+        <section class="slide s-about" :class="{ 'is-active': index === 1 }" data-slide="about">
+          <div class="slide-inner about">
+            <div class="about-art reveal">
+              <div class="art-a"><ShowcaseArt kind="bricks" /></div>
+              <div class="art-b"><ShowcaseArt kind="cups" /></div>
+              <div class="about-card">
+                <strong>Анна</strong>
+                <span>«Чайные пары» · 38 предметов</span>
+              </div>
+            </div>
+
+            <div class="about-copy">
+              <p class="kicker reveal" style="--d: 0ms">О сервисе</p>
+              <h2 class="reveal" style="--d: 80ms">Место, где коллекции выглядят так, как вы их задумали</h2>
+              <p class="text reveal" style="--d: 160ms">
+                lil collect собирает всё в одном аккуратном месте. Создавайте коллекции с обложкой,
+                описанием и тегами из готового справочника, добавляйте предметы с фотографиями и заметками.
+              </p>
+              <p class="text reveal" style="--d: 220ms">
+                Выкладывайте коллекции на публику, смотрите, что собирают другие, и находите похожие.
+              </p>
+              <button type="button" class="btn btn-orange reveal" style="--d: 300ms" @click="go(index + 1)">
+                Что внутри
+                <AppIcon name="arrow" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-features" :class="{ 'is-active': index === 2 }" data-slide="features">
+          <div class="slide-inner features">
+            <div class="features-copy">
+              <p class="kicker reveal" style="--d: 0ms">Возможности</p>
+              <h2 class="reveal" style="--d: 80ms">Всё, чтобы коллекции жили красиво</h2>
+              <p class="text reveal" style="--d: 160ms">
+                Простые инструменты без лишнего. Только вы, ваши предметы и приятный порядок.
+              </p>
+            </div>
+
+            <div class="panels">
+              <article v-for="(p, i) in panels" :key="p.title" class="panel reveal" :class="p.tone" :style="{ '--d': 120 + i * 100 + 'ms' }">
+                <div class="panel-art"><ShowcaseArt :kind="p.kind" /></div>
+                <div class="panel-body">
+                  <span class="panel-no">0{{ i + 1 }}</span>
+                  <h3>{{ p.title }}</h3>
+                  <p>{{ p.text }}</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="assistant" class="slide s-assistant" :class="{ 'is-active': index === 3 }" data-slide="assistant">
+          <div class="slide-inner assistant">
+            <div class="slots-wrap reveal">
+              <div class="slots" aria-label="Пример подсказки помощника">
+                <p class="tiny">Пример подсказки</p>
+                <h3>Серия «Космос, 1961»</h3>
+
+                <div class="slots-grid">
+                  <span v-for="(missing, i) in slots" :key="i" class="cell" :class="{ miss: missing }" />
+                </div>
+
+                <div class="slots-meta">
+                  <span>39 из 42</span>
+                  <span class="miss-text">Не хватает 3 марок</span>
+                </div>
+
+                <div class="slots-next">
+                  <p class="tiny">Можно собрать</p>
+                  <strong>«Почтовые блоки СССР»</strong>
+                  <span>12 из 30 предметов уже есть</span>
+                  <div class="bar"><span style="width: 40%" /></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="assistant-copy">
+              <p class="kicker reveal" style="--d: 0ms">ИИ-помощник</p>
+              <h2 class="reveal" style="--d: 80ms">Подскажет, чего не хватает до полной коллекции</h2>
+
+              <ol class="steps">
+                <li v-for="(s, i) in steps" :key="s.title" class="step reveal" :style="{ '--d': 160 + i * 90 + 'ms' }">
+                  <span class="step-no">{{ i + 1 }}</span>
+                  <div>
+                    <h3>{{ s.title }}</h3>
+                    <p>{{ s.text }}</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-share" :class="{ 'is-active': index === 4 }" data-slide="share">
+          <div class="slide-inner share">
+            <div class="share-copy">
+              <p class="kicker reveal" style="--d: 0ms">Делитесь</p>
+              <h2 class="reveal" style="--d: 80ms">Профиль и любая коллекция — одной ссылкой</h2>
+              <p class="text reveal" style="--d: 160ms">
+                Отправьте друзьям ссылку на свой профиль со всеми публичными коллекциями
+                или на одну конкретную коллекцию. Кнопка «Поделиться» есть и в кабинете, и на странице каждой коллекции.
+              </p>
+              <p class="text reveal" style="--d: 220ms">Приватные коллекции остаются только у вас.</p>
+            </div>
+
+            <div class="links">
+              <div class="link-card reveal" style="--d: 140ms">
+                <span class="link-tag">Профиль</span>
+                <strong>Все ваши публичные коллекции</strong>
+                <div class="link-row">
+                  <code>…/u/a1b2c3d4</code>
+                  <span class="copy" aria-hidden="true">Копировать</span>
+                </div>
+              </div>
+
+              <div class="link-card link-card-b reveal" style="--d: 240ms">
+                <span class="link-tag">Коллекция</span>
+                <strong>«Марки СССР»</strong>
+                <div class="link-row">
+                  <code>…/collections/e5f6a7b8</code>
+                  <span class="copy" aria-hidden="true">Копировать</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-examples" :class="{ 'is-active': index === 5 }" data-slide="examples">
+          <div class="slide-inner examples-wrap">
+            <div class="examples-head">
+              <div>
+                <p class="kicker reveal" style="--d: 0ms">Наши гости</p>
+                <h2 class="reveal" style="--d: 80ms">{{ hasCommunity ? 'Недавно на полках у гостей' : 'Так выглядят коллекции в lil collect' }}</h2>
+              </div>
+              <p class="text reveal" style="--d: 160ms">
+                {{ hasCommunity ? 'Публичные коллекции, которыми поделились другие коллекционеры.' : 'Примеры оформления: у каждой коллекции своё настроение, обложка и теги.' }}
+              </p>
+            </div>
+
+            <div v-if="hasCommunity" class="examples">
+              <div v-for="(c, i) in community" :key="c.id" class="reveal" :style="{ '--d': 160 + i * 80 + 'ms' }">
+                <CollectionCard :collection="c" />
+              </div>
+            </div>
+
+            <div v-else class="examples">
+              <article v-for="(e, i) in examples" :key="e.title" class="example reveal" :style="{ '--d': 160 + i * 80 + 'ms' }">
+                <div class="example-art"><ShowcaseArt :kind="e.kind" /></div>
+                <h3>{{ e.title }}</h3>
+                <p class="example-guest">{{ e.guest }} · {{ e.count }}</p>
+                <p class="example-tags">{{ e.tags.join(' · ') }}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-start" :class="{ 'is-active': index === 6 }" data-slide="start">
+          <div class="slide-inner start">
+            <div class="start-main">
+              <h2 class="reveal" style="--d: 0ms">Начните свою полку сегодня</h2>
+              <p class="reveal" style="--d: 100ms">Первая коллекция занимает пару минут: название, теги и пара фотографий.</p>
+              <NuxtLink :to="startLink" class="btn btn-orange btn-lg reveal" style="--d: 200ms">
+                Создать первую коллекцию
+                <AppIcon name="arrow" />
+              </NuxtLink>
+            </div>
+
+            <footer class="start-foot">
+              <AppLogo :size="30" light />
+              <nav class="foot-links" aria-label="Ссылки">
+                <button type="button" @click="jump('top')">Главная</button>
+                <button type="button" @click="jump('examples')">Примеры</button>
+                <NuxtLink v-if="user" to="/my">Мои коллекции</NuxtLink>
+                <NuxtLink v-else to="/login">Войти</NuxtLink>
+              </nav>
+              <span class="foot-copy">© {{ year }} lil collect</span>
+            </footer>
+          </div>
+        </section>
       </div>
-      
-      <NuxtLink v-else to="/login" class="btn-primary">
-        Войти, чтобы добавить
-      </NuxtLink>
     </div>
 
-    <div v-if="collections.length === 0" class="empty">
-      Пока нет коллекций. Добавь первую! ✨
-    </div>
-
-    <div v-else class="grid">
-      <CollectionCard
-        v-for="c in collections"
-        :key="c.id"
-        :collection="c"
+    <nav v-if="deckMode" class="ticks" :class="{ light: index === 0 || index === names.length - 1 }" aria-label="Слайды">
+      <button
+        v-for="(n, i) in names"
+        :key="n"
+        type="button"
+        class="tick"
+        :class="{ active: i === index }"
+        :aria-label="`Слайд ${i + 1}`"
+        @click="go(i)"
       />
-    </div>
-
-    <CollectionForm
-      v-if="showForm"
-      @close="showForm = false"
-      @save="onSave"
-    />
-
-    <LimitModal
-      v-if="showLimitModal"
-      text="По вашему тарифу возможно создать не более 3-х коллекций. Оформите Premium для снятия ограничений."
-      @close="showLimitModal = false"
-    />
+    </nav>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Collection } from '~/composables/useCollections'
-
-const { collections, addCollection, fetchCollections } = useCollections()
-const { isPremium, fetchProfile } = useUserProfile()
 const user = useSupabaseUser()
-const supabase = useSupabaseClient()
+const { recommended, fetchRecommendedCollections } = useCollections()
+const { target } = useLandingNav()
 
-const showForm = ref(false)
-const showLimitModal = ref(false)
+const names = ['top', 'about', 'features', 'assistant', 'share', 'examples', 'start']
+const index = ref(0)
+const deckMode = ref(false)
+const deckEl = ref<HTMLElement | null>(null)
+const year = new Date().getFullYear()
 
-onMounted(async () => {
-  await fetchProfile()
-  await fetchCollections()
-})
+const DURATION = 900
+let lockUntil = 0
+let touchY = 0
+let media: MediaQueryList | null = null
 
-const handleAddClick = () => {
-  if (!isPremium.value && collections.value.length >= 3) {
-    showLimitModal.value = true
+const startLink = computed(() =>
+  user.value ? '/my?new=1' : `/login?mode=register&next=${encodeURIComponent('/my?new=1')}`
+)
+
+const community = computed(() => recommended.value.slice(0, 4))
+const hasCommunity = computed(() => recommended.value.length >= 4)
+
+const slots = Array.from({ length: 42 }, (_, i) => i >= 39)
+
+const panels: Array<{ kind: 'stamps' | 'bricks' | 'vinyl'; tone: string; title: string; text: string }> = [
+  {
+    kind: 'stamps',
+    tone: 'tone-sage',
+    title: 'Коллекции',
+    text: 'Обложка, описание, теги и предметы с фотографиями.'
+  },
+  {
+    kind: 'bricks',
+    tone: 'tone-cream',
+    title: 'Похожие',
+    text: 'Справочник тегов с вложенностью помогает находить коллекции по теме.'
+  },
+  {
+    kind: 'vinyl',
+    tone: 'tone-deep',
+    title: 'Делитесь',
+    text: 'Одна ссылка на профиль или на любую отдельную коллекцию.'
+  }
+]
+
+const steps = [
+  {
+    title: 'Покажет пробелы',
+    text: 'Каких предметов не хватает до полного комплекта.'
+  },
+  {
+    title: 'Предложит новую коллекцию',
+    text: 'Похожую, которую вы можете собрать из того, что уже есть.'
+  },
+  {
+    title: 'Найдёт близких по теме',
+    text: 'Коллекции других гостей, которые стоит посмотреть.'
+  }
+]
+
+const examples: Array<{
+  kind: 'vinyl' | 'stamps' | 'cups' | 'bricks'
+  title: string
+  guest: string
+  count: string
+  tags: string[]
+}> = [
+  { kind: 'vinyl', title: 'Виниловые вечера', guest: 'Анна', count: '64 пластинки', tags: ['Джаз', 'Классика'] },
+  { kind: 'stamps', title: 'Марки СССР', guest: 'Михаил', count: '212 марок', tags: ['Марки', 'СССР'] },
+  { kind: 'cups', title: 'Чайные пары', guest: 'Ольга', count: '38 предметов', tags: ['Винтаж', 'Фарфор'] },
+  { kind: 'bricks', title: 'Кирпичики', guest: 'Артём', count: '87 наборов', tags: ['Конструкторы', 'Лего'] }
+]
+
+const go = (i: number) => {
+  const next = Math.min(Math.max(i, 0), names.length - 1)
+  if (next === index.value) return
+  const now = performance.now()
+  if (now < lockUntil) return
+  lockUntil = now + DURATION
+  index.value = next
+}
+
+const jump = (name: string) => {
+  const i = names.indexOf(name)
+  if (i < 0) return
+  if (deckMode.value) {
+    lockUntil = 0
+    go(i)
     return
   }
-  showForm.value = true
+  const sections = deckEl.value?.querySelectorAll('[data-slide]')
+  sections?.[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-const onSave = async (data: { title: string; description: string; imageFile: File | null }) => {
-  await addCollection(data)
-  showForm.value = false
+const onWheel = (e: WheelEvent) => {
+  if (!deckMode.value) return
+  e.preventDefault()
+  if (Math.abs(e.deltaY) < 6) return
+  const now = performance.now()
+  if (now < lockUntil) {
+    lockUntil = Math.max(lockUntil, now + 80)
+    return
+  }
+  go(index.value + (e.deltaY > 0 ? 1 : -1))
 }
 
-const logout = async () => {
-  await supabase.auth.signOut()
-  navigateTo('/login')
+const onKey = (e: KeyboardEvent) => {
+  if (!deckMode.value || e.metaKey || e.ctrlKey || e.altKey) return
+  const el = e.target as HTMLElement | null
+  if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return
+  if (e.key === ' ' && el?.closest('a, button')) return
+
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
+    e.preventDefault()
+    go(index.value + 1)
+  } else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) {
+    e.preventDefault()
+    go(index.value - 1)
+  } else if (e.key === 'Home') {
+    go(0)
+  } else if (e.key === 'End') {
+    go(names.length - 1)
+  }
 }
+
+const onTouchStart = (e: TouchEvent) => {
+  touchY = e.touches[0]?.clientY ?? 0
+}
+
+const onTouchEnd = (e: TouchEvent) => {
+  if (!deckMode.value) return
+  const dy = touchY - (e.changedTouches[0]?.clientY ?? touchY)
+  if (Math.abs(dy) > 60) go(index.value + (dy > 0 ? 1 : -1))
+}
+
+const applyMedia = () => {
+  const on = !!media?.matches
+  deckMode.value = on
+  document.documentElement.classList.toggle('no-scroll', on)
+}
+
+watch(target, (name) => {
+  if (!name) return
+  jump(name)
+  target.value = null
+})
+
+onMounted(() => {
+  media = window.matchMedia('(min-width: 901px) and (min-height: 700px)')
+  applyMedia()
+  media.addEventListener('change', applyMedia)
+  deckEl.value?.addEventListener('wheel', onWheel, { passive: false })
+  window.addEventListener('keydown', onKey)
+
+  fetchRecommendedCollections(20)
+
+  if (target.value) {
+    jump(target.value)
+    target.value = null
+  }
+})
+
+onBeforeUnmount(() => {
+  media?.removeEventListener('change', applyMedia)
+  deckEl.value?.removeEventListener('wheel', onWheel)
+  window.removeEventListener('keydown', onKey)
+  document.documentElement.classList.remove('no-scroll')
+})
 </script>
 
 <style scoped>
-.page-header {
+.slide { position: relative; background: #fff; }
+.slide-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 72px 32px;
+}
+
+.kicker {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.kicker::before {
+  content: '';
+  width: 32px;
+  height: 2px;
+  background: currentColor;
 }
 
-.btn-primary {
-  background: #4f46e5;
+h2 {
+  margin: 24px 0;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.text {
+  max-width: 460px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--text-2);
+}
+
+.s-hero { background: var(--deep); }
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 72px 20px 120px;
+}
+.hero-copy .kicker { color: var(--mint); }
+.hero-copy h1 {
+  font-size: clamp(34px, 9vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
   color: #fff;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background .15s;
-  text-decoration: none;
-  display: inline-block;
 }
-.btn-primary:hover { background: #4338ca; }
-
-.btn-secondary {
-  background: #eee;
-  color: #333;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  cursor: pointer;
+.hero-copy h1 .line { display: block; }
+.hero-copy h1 b { font-weight: 800; color: var(--mint); white-space: nowrap; }
+.hero-row { display: grid; gap: 32px; }
+.lead {
+  max-width: 340px;
   font-size: 14px;
-  font-weight: 600;
-  margin-left: 10px;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.7);
 }
-.btn-secondary:hover { background: #e0e0e0; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+}
+.link-light {
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  transition: border-color .15s;
+}
+.link-light:hover { border-bottom-color: var(--orange); }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+.hero-waves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.scroll-hint { display: none; }
+
+.about { display: grid; gap: 56px; }
+.about-art { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.art-a, .art-b { aspect-ratio: 1; overflow: hidden; }
+.about-card {
+  position: absolute;
+  left: 20px;
+  bottom: -20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+.about-card strong { font-size: 14px; }
+.about-card span { font-size: 12px; color: var(--text-2); }
+
+.features { display: grid; gap: 48px; }
+.panels { display: grid; gap: 20px; }
+.panel { display: flex; flex-direction: column; }
+.panel-art { aspect-ratio: 1; overflow: hidden; }
+.panel-body { flex: 1; padding: 22px 22px 26px; }
+.panel-no { display: block; margin-bottom: 18px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; }
+.panel h3 { margin-bottom: 8px; font-size: 18px; letter-spacing: -0.02em; }
+.panel p { font-size: 13px; line-height: 1.75; }
+.tone-sage { background: var(--bg-soft); color: var(--text); }
+.tone-sage .panel-no { color: var(--accent); }
+.tone-sage p { color: var(--text-2); }
+.tone-cream { background: #f4eee0; color: var(--text); }
+.tone-cream .panel-no { color: #b97a28; }
+.tone-cream p { color: var(--text-2); }
+.tone-deep { background: var(--deep); color: #fff; }
+.tone-deep .panel-no { color: var(--orange); }
+.tone-deep p { color: rgba(255, 255, 255, 0.72); }
+
+.s-assistant { background: var(--bg); }
+.assistant { display: grid; gap: 48px; }
+.slots-wrap { position: relative; }
+.slots-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 28px -28px -28px 28px;
+  background: var(--bg-soft);
+}
+.slots {
+  position: relative;
+  padding: 36px;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.tiny {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.slots h3 { margin: 10px 0 26px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.slots-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+.cell { aspect-ratio: 1; background: var(--accent); }
+.cell.miss { background: transparent; box-shadow: inset 0 0 0 2px var(--orange); }
+.slots-meta { display: flex; justify-content: space-between; margin: 16px 0 28px; font-size: 13px; font-weight: 600; }
+.miss-text { color: #cf7620; }
+.slots-next {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.slots-next strong { font-size: 16px; font-weight: 700; }
+.slots-next span { font-size: 13px; color: var(--text-2); }
+.bar { height: 3px; margin-top: 10px; background: var(--border); }
+.bar span { display: block; height: 100%; background: var(--accent); }
+
+.steps { margin-top: 36px; list-style: none; }
+.step { display: flex; gap: 20px; padding: 22px 0; border-top: 1px solid var(--border-strong); }
+.step:last-child { border-bottom: 1px solid var(--border-strong); }
+.step-no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+.step h3 { margin-bottom: 4px; font-size: 17px; letter-spacing: -0.02em; }
+.step p { font-size: 14px; line-height: 1.7; color: var(--text-2); }
+
+.share { display: grid; gap: 48px; }
+.links { display: grid; gap: 20px; }
+.link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px;
+  background: var(--bg-soft);
+}
+.link-card-b { background: var(--deep); color: #fff; }
+.link-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+.link-card-b .link-tag { color: var(--orange); }
+.link-card strong { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #fff;
+}
+.link-card-b .link-row { background: rgba(255, 255, 255, 0.1); }
+.link-row code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 13px; color: var(--text); }
+.link-card-b .link-row code { color: #fff; }
+.copy {
+  padding: 6px 12px;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+.link-card-b .copy { background: var(--orange); color: var(--deep); }
+
+.s-examples { background: var(--bg); }
+.examples-wrap { display: flex; flex-direction: column; gap: 48px; }
+.examples-head { display: grid; gap: 12px; align-items: end; }
+.examples-head h2 { margin: 22px 0 0; }
+.examples-head .text { margin: 0; }
+.examples { display: grid; gap: 28px; }
+.example-art { aspect-ratio: 4 / 3; overflow: hidden; }
+.example h3 { margin-top: 20px; font-size: 17px; letter-spacing: -0.02em; }
+.example-guest { margin-top: 6px; font-size: 13px; color: var(--text-2); }
+.example-tags {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.s-start { background: var(--deep); color: #fff; }
+.start { display: flex; flex-direction: column; gap: 72px; }
+.start-main { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.start-main h2 { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: 1.02; letter-spacing: -0.045em; }
+.start-main p { max-width: 420px; font-size: 15px; line-height: 1.8; color: rgba(255, 255, 255, 0.72); }
+.start-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 20px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+.foot-links { display: flex; gap: 28px; }
+.foot-links button,
+.foot-links a {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  transition: color .15s;
+}
+.foot-links button:hover,
+.foot-links a:hover { color: var(--orange); }
+.foot-copy { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+
+@media (min-width: 640px) {
+  .panels { grid-template-columns: repeat(3, 1fr); }
+  .examples { grid-template-columns: repeat(2, 1fr); }
 }
 
-.empty {
-  text-align: center;
-  padding: 60px 0;
-  color: #888;
-  font-size: 16px;
+@media (min-width: 901px) and (min-height: 700px) {
+  .deck {
+    position: relative;
+    height: calc(100vh - 66px);
+    height: calc(100dvh - 66px);
+    overflow: hidden;
+  }
+  .track {
+    height: 100%;
+    transform: translate3d(0, calc(var(--i) * -100%), 0);
+    transition: transform 0.9s cubic-bezier(0.76, 0, 0.2, 1);
+    will-change: transform;
+  }
+  .slide { height: 100%; overflow: hidden; }
+  .slide-inner { height: 100%; padding-top: 0; padding-bottom: 0; align-content: center; }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .slide.is-active .reveal {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(0.45s + var(--d, 0ms));
+  }
+
+  .hero-copy {
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    gap: 36px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px 9vh;
+  }
+  .hero-copy h1 { font-size: clamp(44px, 5.8vw, 84px); }
+  .hero-row {
+    grid-template-columns: 340px 1fr;
+    align-items: center;
+    gap: 64px;
+    margin-top: 28px;
+  }
+  .scroll-hint {
+    position: absolute;
+    left: max(32px, calc((100vw - 1200px) / 2 + 32px));
+    bottom: 36px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    transition: color .15s;
+  }
+  .scroll-hint .icon { width: 16px; height: 16px; transform: rotate(90deg); }
+  .scroll-hint:hover { color: var(--orange); }
+
+  .about { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
+  .about-art { max-width: 520px; }
+  .art-b { margin-top: 56px; }
+  .about-card { left: auto; right: 40px; bottom: -28px; }
+
+  .features { grid-template-columns: 0.7fr 1.3fr; gap: 96px; align-items: center; }
+  .panels { grid-template-columns: repeat(3, 1fr); }
+
+  .assistant { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
+  .share { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
+  .link-card-b { margin-left: 48px; }
+
+  .examples-wrap { justify-content: center; }
+  .examples-head { grid-template-columns: 1.1fr 0.9fr; gap: 64px; }
+  .examples { grid-template-columns: repeat(4, 1fr); }
+
+  .start { height: 100%; justify-content: space-between; padding-top: 12vh; padding-bottom: 40px; }
+  .start-main { margin: auto 0; }
+}
+
+@media (max-width: 900px), (max-height: 699px) {
+  .reveal { opacity: 1; transform: none; }
+  .slide-inner { padding: 72px 20px; }
+  .start { gap: 56px; }
+}
+
+.ticks {
+  position: fixed;
+  top: 50%;
+  right: 24px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  transform: translateY(-50%);
+}
+.tick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.tick::after {
+  content: '';
+  width: 10px;
+  height: 1px;
+  background: var(--text-3);
+  transition: width .3s ease, background .3s ease, height .3s ease;
+}
+.tick:hover::after { width: 18px; background: var(--text); }
+.tick.active::after { width: 30px; height: 2px; background: var(--accent); }
+.ticks.light .tick::after { background: rgba(255, 255, 255, 0.4); }
+.ticks.light .tick:hover::after { background: #fff; }
+.ticks.light .tick.active::after { background: var(--orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  .track { transition: none; }
+  .reveal,
+  .slide.is-active .reveal { transition: none; transition-delay: 0s; }
 }
 </style>

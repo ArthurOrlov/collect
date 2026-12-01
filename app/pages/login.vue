@@ -1,46 +1,62 @@
 <template>
-  <div class="auth-container">
-    <h1>{{ isLogin ? 'Вход' : 'Регистрация' }}</h1>
+  <div class="auth-wrap">
+    <div class="auth">
+      <NuxtLink to="/" class="auth-logo" aria-label="lil collect — на главную">
+        <AppLogo :size="40" />
+      </NuxtLink>
 
-    <form @submit.prevent="handleSubmit">
-      <div class="form-group">
-        <label>Email</label>
-        <input v-model="email" type="email" required placeholder="you@example.com" />
-      </div>
+      <h1>{{ isLogin ? 'С возвращением' : 'Создать аккаунт' }}</h1>
+      <p class="subtitle">
+        {{ isLogin ? 'Войдите, чтобы управлять своими коллекциями' : 'Заведите аккаунт, чтобы вести коллекции' }}
+      </p>
 
-      <div class="form-group">
-        <label>Пароль</label>
-        <input v-model="password" type="password" required placeholder="••••••••" />
-      </div>
+      <form @submit.prevent="handleSubmit">
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input v-model="email" type="email" required placeholder="you@example.com" />
+        </label>
 
-      <p v-if="errorMsg" class="error">{{ errorMsg }}</p>
+        <label class="field">
+          <span class="field-label">Пароль</span>
+          <input v-model="password" type="password" required placeholder="••••••••" />
+        </label>
 
-      <button type="submit" :disabled="loading">
-        {{ loading ? 'Загрузка...' : (isLogin ? 'Войти' : 'Зарегистрироваться') }}
-      </button>
-    </form>
+        <p v-if="errorMsg" class="form-error">{{ errorMsg }}</p>
 
-    <p class="toggle-mode">
-      {{ isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?' }}
-      <a href="#" @click.prevent="isLogin = !isLogin">
-        {{ isLogin ? 'Создать' : 'Войти' }}
-      </a>
-    </p>
+        <button type="submit" class="btn btn-primary btn-block" :disabled="loading">
+          {{ loading ? 'Загрузка...' : (isLogin ? 'Войти' : 'Зарегистрироваться') }}
+        </button>
+      </form>
+
+      <p class="toggle-mode">
+        {{ isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?' }}
+        <a href="#" @click.prevent="isLogin = !isLogin">
+          {{ isLogin ? 'Создать' : 'Войти' }}
+        </a>
+      </p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
+const route = useRoute()
 
-// Если пользователь уже вошел, перенаправляем на главную
+useHead({ title: 'Вход — lil collect' })
+
+const redirectTo = computed(() => {
+  const next = route.query.next
+  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/my'
+})
+
 watchEffect(() => {
   if (user.value) {
-    navigateTo('/')
+    navigateTo(redirectTo.value)
   }
 })
 
-const isLogin = ref(true)
+const isLogin = ref(route.query.mode !== 'register')
 const email = ref('')
 const password = ref('')
 const loading = ref(false)
@@ -52,24 +68,18 @@ const handleSubmit = async () => {
 
   try {
     if (isLogin.value) {
-      // Вход
       const { error } = await supabase.auth.signInWithPassword({
         email: email.value,
         password: password.value,
       })
       if (error) throw error
     } else {
-      // Регистрация
       const { error } = await supabase.auth.signUp({
         email: email.value,
         password: password.value,
       })
       if (error) throw error
-      // После регистрации Supabase может вернуть user, но без сессии (если confirm email включен)
-      // Мы его выключили, так что сессия должна быть.
     }
-    
-    // После успеха watchEffect перенаправит на главную
   } catch (error: any) {
     errorMsg.value = error.message || 'Произошла ошибка'
   } finally {
@@ -79,21 +89,43 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-.auth-container {
-  max-width: 400px;
-  margin: 60px auto;
-  padding: 32px;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+.auth-wrap {
+  min-height: calc(100vh - 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  background: var(--bg);
 }
-h1 { margin-bottom: 24px; text-align: center; }
-.form-group { margin-bottom: 16px; }
-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
-input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
-button { width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
-button:disabled { opacity: 0.6; cursor: not-allowed; }
-.error { color: #dc2626; font-size: 14px; margin-bottom: 12px; }
-.toggle-mode { text-align: center; margin-top: 16px; font-size: 14px; }
-.toggle-mode a { color: #4f46e5; text-decoration: none; font-weight: 600; }
+.auth {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 36px 34px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+.auth-logo {
+  display: inline-flex;
+  margin-bottom: 28px;
+  text-decoration: none;
+}
+h1 { font-size: 28px; margin-bottom: 6px; }
+.subtitle {
+  margin-bottom: 28px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.toggle-mode {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.toggle-mode a {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.toggle-mode a:hover { text-decoration: underline; }
 </style>

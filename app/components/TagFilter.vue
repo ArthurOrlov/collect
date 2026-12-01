@@ -1,0 +1,94 @@
+<template>
+  <div v-if="levels.length" class="filter">
+    <div v-for="(level, depth) in levels" :key="depth" class="filter-row">
+      <button
+        v-if="depth === 0"
+        type="button"
+        class="pill"
+        :class="{ active: modelValue.length === 0 }"
+        @click="emit('update:modelValue', [])"
+      >Все</button>
+
+      <button
+        v-for="opt in level"
+        :key="opt.label"
+        type="button"
+        class="pill"
+        :class="{ active: isActive(depth, opt.label) }"
+        @click="choose(depth, opt.label)"
+      >
+        {{ opt.label }}
+        <span class="count">{{ opt.count }}</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { Collection } from '~/composables/useCollections'
+
+const props = defineProps<{
+  collections: Collection[]
+  modelValue: string[]
+}>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string[]]
+}>()
+
+const MAX_ROOT_OPTIONS = 14
+
+const levels = computed(() => {
+  const tagLists = props.collections.map(c => c.tags)
+  const rows: Array<Array<{ label: string; count: number }>> = []
+
+  for (let depth = 0; depth <= props.modelValue.length; depth++) {
+    const options = nextLevelOptions(tagLists, props.modelValue.slice(0, depth))
+    if (!options.length) break
+    rows.push(depth === 0 ? options.slice(0, MAX_ROOT_OPTIONS) : options)
+  }
+  return rows
+})
+
+const isActive = (depth: number, label: string) =>
+  props.modelValue[depth] !== undefined && tagKey(props.modelValue[depth]!) === tagKey(label)
+
+const choose = (depth: number, label: string) => {
+  const prefix = props.modelValue.slice(0, depth)
+  emit('update:modelValue', isActive(depth, label) ? prefix : [...prefix, label])
+}
+</script>
+
+<style scoped>
+.filter { margin-bottom: 20px; }
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.filter-row:nth-child(n + 2) { padding-left: 14px; border-left: 2px solid var(--border); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition: background .15s, border-color .15s, color .15s;
+}
+.pill:hover { border-color: var(--accent); color: var(--accent); }
+.pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.count { font-size: 12px; font-weight: 400; opacity: .6; }
+</style>
