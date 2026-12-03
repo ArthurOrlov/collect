@@ -30,9 +30,10 @@ withDefaults(defineProps<{ size?: number; withText?: boolean; light?: boolean }>
 .word {
   font-family: var(--font-display);
   font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: 0.03em;
   line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--text);
 }
 .lil { color: var(--accent); }

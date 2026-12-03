@@ -80,7 +80,6 @@ const choose = (depth: number, label: string) => {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   font-size: 13px;
-  font-weight: 500;
   color: var(--text-2);
   transition: background .15s, border-color .15s, color .15s;
 }
@@ -90,5 +89,19 @@ const choose = (depth: number, label: string) => {
   border-color: var(--accent);
   color: #fff;
 }
-.count { font-size: 12px; font-weight: 400; opacity: .6; }
+.count { font-size: 12px; opacity: .6; }
+</style>
+
+<style>
+@media (max-width: 760px) {
+  .filter-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -20px;
+    padding-right: 20px;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row .pill { flex: none; }
+}
 </style>

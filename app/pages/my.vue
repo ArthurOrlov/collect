@@ -45,6 +45,11 @@
       <RecommendedSlider v-else :items="slides" />
     </section>
 
+    <section class="news">
+      <h2 class="section-title">Новости</h2>
+      <NewsFeed />
+    </section>
+
     <CollectionForm
       v-if="showForm"
       :saving="saving"
@@ -163,7 +168,8 @@ const onSave = async (data: {
   font-size: 14px;
   color: var(--text-2);
 }
-.recommended {
+.recommended,
+.news {
   margin-top: 64px;
   padding-top: 40px;
   border-top: 1px solid var(--border);

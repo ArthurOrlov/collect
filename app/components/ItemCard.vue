@@ -84,7 +84,6 @@ const handleConfirmDelete = () => {
   border: none;
   background: transparent;
   font-size: 13px;
-  font-weight: 500;
   color: var(--text-2);
   transition: background .15s, color .15s;
 }

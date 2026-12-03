@@ -20,7 +20,7 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap'
+          href: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap'
         }
       ]
     }
@@ -30,7 +30,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/', '/login', '/u/*', '/collections/*'],
+      exclude: ['/', '/login', '/u/*', '/collections/*', '/news', '/news/*'],
     }
   }
 })

@@ -12,7 +12,7 @@
 
             <h1 class="reveal" style="--d: 80ms">
               <span class="line">Добро пожаловать</span>
-              <span class="line">в <b>lil collect</b></span>
+              <span class="line">в <span class="brand">lil collect</span></span>
             </h1>
 
             <div class="hero-row">
@@ -54,7 +54,7 @@
                 lil collect собирает всё в одном аккуратном месте. Создавайте коллекции с обложкой,
                 описанием и тегами из готового справочника, добавляйте предметы с фотографиями и заметками.
               </p>
-              <p class="text reveal" style="--d: 220ms">
+              <p class="text text-extra reveal" style="--d: 220ms">
                 Выкладывайте коллекции на публику, смотрите, что собирают другие, и находите похожие.
               </p>
               <button type="button" class="btn btn-orange reveal" style="--d: 300ms" @click="go(index + 1)">
@@ -139,7 +139,7 @@
                 Отправьте друзьям ссылку на свой профиль со всеми публичными коллекциями
                 или на одну конкретную коллекцию. Кнопка «Поделиться» есть и в кабинете, и на странице каждой коллекции.
               </p>
-              <p class="text reveal" style="--d: 220ms">Приватные коллекции остаются только у вас.</p>
+              <p class="text text-extra reveal" style="--d: 220ms">Приватные коллекции остаются только у вас.</p>
             </div>
 
             <div class="links">
@@ -193,7 +193,19 @@
           </div>
         </section>
 
-        <section class="slide s-start" :class="{ 'is-active': index === 6 }" data-slide="start">
+        <section class="slide s-news" :class="{ 'is-active': index === 6 }" data-slide="news">
+          <div class="slide-inner news-wrap">
+            <div class="news-head">
+              <p class="kicker reveal" style="--d: 0ms">Новости</p>
+              <h2 class="reveal" style="--d: 80ms">Что нового в lil collect</h2>
+            </div>
+            <div class="reveal" style="--d: 180ms">
+              <NewsFeed />
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-start" :class="{ 'is-active': index === 7 }" data-slide="start">
           <div class="slide-inner start">
             <div class="start-main">
               <h2 class="reveal" style="--d: 0ms">Начните свою полку сегодня</h2>
@@ -205,10 +217,14 @@
             </div>
 
             <footer class="start-foot">
-              <AppLogo :size="30" light />
+              <div class="foot-brand">
+                <AppLogo :size="30" light />
+                <AppAbout class="foot-about" />
+              </div>
               <nav class="foot-links" aria-label="Ссылки">
                 <button type="button" @click="jump('top')">Главная</button>
                 <button type="button" @click="jump('examples')">Примеры</button>
+                <NuxtLink to="/news">Новости</NuxtLink>
                 <NuxtLink v-if="user" to="/my">Мои коллекции</NuxtLink>
                 <NuxtLink v-else to="/login">Войти</NuxtLink>
               </nav>
@@ -238,14 +254,16 @@ const user = useSupabaseUser()
 const { recommended, fetchRecommendedCollections } = useCollections()
 const { target } = useLandingNav()
 
-const names = ['top', 'about', 'features', 'assistant', 'share', 'examples', 'start']
+const names = ['top', 'about', 'features', 'assistant', 'share', 'examples', 'news', 'start']
 const index = ref(0)
 const deckMode = ref(false)
 const deckEl = ref<HTMLElement | null>(null)
 const year = new Date().getFullYear()
 
 const DURATION = 900
+const DECK_QUERY = '(min-width: 901px) and (min-height: 700px), (max-width: 900px) and (min-height: 560px)'
 let lockUntil = 0
+let touchX = 0
 let touchY = 0
 let media: MediaQueryList | null = null
 
@@ -330,6 +348,7 @@ const jump = (name: string) => {
 
 const onWheel = (e: WheelEvent) => {
   if (!deckMode.value) return
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
   e.preventDefault()
   if (Math.abs(e.deltaY) < 6) return
   const now = performance.now()
@@ -360,13 +379,15 @@ const onKey = (e: KeyboardEvent) => {
 }
 
 const onTouchStart = (e: TouchEvent) => {
+  touchX = e.touches[0]?.clientX ?? 0
   touchY = e.touches[0]?.clientY ?? 0
 }
 
 const onTouchEnd = (e: TouchEvent) => {
   if (!deckMode.value) return
+  const dx = touchX - (e.changedTouches[0]?.clientX ?? touchX)
   const dy = touchY - (e.changedTouches[0]?.clientY ?? touchY)
-  if (Math.abs(dy) > 60) go(index.value + (dy > 0 ? 1 : -1))
+  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3) go(index.value + (dy > 0 ? 1 : -1))
 }
 
 const applyMedia = () => {
@@ -382,7 +403,7 @@ watch(target, (name) => {
 })
 
 onMounted(() => {
-  media = window.matchMedia('(min-width: 901px) and (min-height: 700px)')
+  media = window.matchMedia(DECK_QUERY)
   applyMedia()
   media.addEventListener('change', applyMedia)
   deckEl.value?.addEventListener('wheel', onWheel, { passive: false })
@@ -404,37 +425,39 @@ onBeforeUnmount(() => {
 })
 </script>
 
+
 <style scoped>
 .slide { position: relative; background: #fff; }
 .slide-inner {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 72px 32px;
 }
 
 .kicker {
+  --cell: var(--accent);
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--accent);
+  gap: 12px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
 }
 .kicker::before {
   content: '';
-  width: 32px;
-  height: 2px;
-  background: currentColor;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 24px;
+  box-shadow: -12px 0 0 var(--cell), -24px 0 0 var(--cell), inset 0 0 0 2px var(--orange);
 }
 
 h2 {
   margin: 24px 0;
   font-size: clamp(28px, 3vw, 42px);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  line-height: 1.16;
+  letter-spacing: 0.01em;
   text-wrap: balance;
 }
 .text {
@@ -454,15 +477,15 @@ h2 {
   gap: 32px;
   padding: 72px 20px 120px;
 }
-.hero-copy .kicker { color: var(--mint); }
+.hero-copy .kicker { --cell: var(--mint); color: rgba(255, 255, 255, 0.72); }
 .hero-copy h1 {
   font-size: clamp(34px, 9vw, 84px);
-  line-height: 1.02;
-  letter-spacing: -0.05em;
+  line-height: 1.06;
+  letter-spacing: 0.01em;
   color: #fff;
 }
 .hero-copy h1 .line { display: block; }
-.hero-copy h1 b { font-weight: 800; color: var(--mint); white-space: nowrap; }
+.brand { color: var(--mint); white-space: nowrap; }
 .hero-row { display: grid; gap: 32px; }
 .lead {
   max-width: 340px;
@@ -479,14 +502,16 @@ h2 {
 .link-light {
   padding: 0 0 4px;
   border: 0;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.6);
-  background: transparent;
+  background:
+    linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6)) left bottom / 100% 2px no-repeat;
   font-size: 13px;
-  font-weight: 600;
+  letter-spacing: 0.04em;
   color: #fff;
-  transition: border-color .15s;
+  transition: background-size .4s cubic-bezier(.7, 0, .2, 1), color .3s;
 }
-.link-light:hover { border-bottom-color: var(--orange); }
+.link-light:hover { color: var(--orange); background-size: 100% 2px, 100% 2px; }
+.link-light:active { opacity: .7; }
 
 .hero-waves {
   position: absolute;
@@ -519,8 +544,8 @@ h2 {
 .panel { display: flex; flex-direction: column; }
 .panel-art { aspect-ratio: 1; overflow: hidden; }
 .panel-body { flex: 1; padding: 22px 22px 26px; }
-.panel-no { display: block; margin-bottom: 18px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; }
-.panel h3 { margin-bottom: 8px; font-size: 18px; letter-spacing: -0.02em; }
+.panel-no { display: block; margin-bottom: 18px; font-size: 12px; letter-spacing: 0.12em; }
+.panel h3 { margin-bottom: 8px; font-size: 18px; }
 .panel p { font-size: 13px; line-height: 1.75; }
 .tone-sage { background: var(--bg-soft); color: var(--text); }
 .tone-sage .panel-no { color: var(--accent); }
@@ -548,17 +573,15 @@ h2 {
   border: 1px solid var(--border);
 }
 .tiny {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   color: var(--accent);
 }
-.slots h3 { margin: 10px 0 26px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.slots h3 { margin: 10px 0 26px; font-size: 24px; }
 .slots-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
 .cell { aspect-ratio: 1; background: var(--accent); }
 .cell.miss { background: transparent; box-shadow: inset 0 0 0 2px var(--orange); }
-.slots-meta { display: flex; justify-content: space-between; margin: 16px 0 28px; font-size: 13px; font-weight: 600; }
+.slots-meta { display: flex; justify-content: space-between; margin: 16px 0 28px; font-size: 13px; }
 .miss-text { color: #cf7620; }
 .slots-next {
   display: flex;
@@ -567,7 +590,7 @@ h2 {
   padding-top: 22px;
   border-top: 1px solid var(--border);
 }
-.slots-next strong { font-size: 16px; font-weight: 700; }
+.slots-next strong { font-size: 16px; }
 .slots-next span { font-size: 13px; color: var(--text-2); }
 .bar { height: 3px; margin-top: 10px; background: var(--border); }
 .bar span { display: block; height: 100%; background: var(--accent); }
@@ -585,10 +608,9 @@ h2 {
   border-radius: 50%;
   background: var(--accent);
   font-size: 14px;
-  font-weight: 700;
   color: #fff;
 }
-.step h3 { margin-bottom: 4px; font-size: 17px; letter-spacing: -0.02em; }
+.step h3 { margin-bottom: 4px; font-size: 17px; }
 .step p { font-size: 14px; line-height: 1.7; color: var(--text-2); }
 
 .share { display: grid; gap: 48px; }
@@ -601,9 +623,9 @@ h2 {
   background: var(--bg-soft);
 }
 .link-card-b { background: var(--deep); color: #fff; }
-.link-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+.link-tag { font-size: 12px; letter-spacing: 0.08em; color: var(--accent); }
 .link-card-b .link-tag { color: var(--orange); }
-.link-card strong { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.link-card strong { font-size: 20px; }
 .link-row {
   display: flex;
   align-items: center;
@@ -614,13 +636,23 @@ h2 {
   background: #fff;
 }
 .link-card-b .link-row { background: rgba(255, 255, 255, 0.1); }
-.link-row code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 13px; color: var(--text); }
+.link-row code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--text);
+}
 .link-card-b .link-row code { color: #fff; }
 .copy {
+  flex: none;
   padding: 6px 12px;
   background: var(--accent);
   font-size: 11px;
-  font-weight: 700;
+  letter-spacing: 0.06em;
   color: #fff;
 }
 .link-card-b .copy { background: var(--orange); color: var(--deep); }
@@ -632,21 +664,22 @@ h2 {
 .examples-head .text { margin: 0; }
 .examples { display: grid; gap: 28px; }
 .example-art { aspect-ratio: 4 / 3; overflow: hidden; }
-.example h3 { margin-top: 20px; font-size: 17px; letter-spacing: -0.02em; }
+.example h3 { margin-top: 20px; font-size: 17px; }
 .example-guest { margin-top: 6px; font-size: 13px; color: var(--text-2); }
 .example-tags {
   margin-top: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   color: var(--accent);
 }
+
+.news-wrap { display: flex; flex-direction: column; justify-content: center; gap: 32px; }
+.news-head h2 { margin: 22px 0 0; }
 
 .s-start { background: var(--deep); color: #fff; }
 .start { display: flex; flex-direction: column; gap: 72px; }
 .start-main { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
-.start-main h2 { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: 1.02; letter-spacing: -0.045em; }
+.start-main h2 { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: 1.06; }
 .start-main p { max-width: 420px; font-size: 15px; line-height: 1.8; color: rgba(255, 255, 255, 0.72); }
 .start-foot {
   display: flex;
@@ -657,20 +690,24 @@ h2 {
   padding-top: 28px;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
-.foot-links { display: flex; gap: 28px; }
+.foot-brand { display: flex; flex-direction: column; gap: 12px; max-width: 380px; }
+.foot-about { font-size: 13px; line-height: 1.7; color: rgba(255, 255, 255, 0.6); }
+.foot-about :deep(.tr) { color: var(--mint); }
+.foot-links { display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .foot-links button,
 .foot-links a {
   padding: 0;
   border: 0;
   background: transparent;
   font-size: 13px;
-  font-weight: 500;
   color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
   transition: color .15s;
 }
 .foot-links button:hover,
 .foot-links a:hover { color: var(--orange); }
+.foot-links button:active,
+.foot-links a:active { opacity: .7; }
 .foot-copy { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 
 @media (min-width: 640px) {
@@ -678,12 +715,19 @@ h2 {
   .examples { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (min-width: 901px) and (min-height: 700px) {
+@media (max-width: 900px), (max-height: 699px) {
+  .slide-inner { padding: 72px 20px; }
+  .start { gap: 56px; }
+}
+
+@media (min-width: 901px) and (min-height: 700px), (max-width: 900px) and (min-height: 560px) {
   .deck {
     position: relative;
-    height: calc(100vh - 66px);
-    height: calc(100dvh - 66px);
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
     overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: pan-x;
   }
   .track {
     height: 100%;
@@ -710,21 +754,11 @@ h2 {
     position: absolute;
     inset: 0;
     justify-content: center;
-    gap: 36px;
-    max-width: 1200px;
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 0 32px 9vh;
-  }
-  .hero-copy h1 { font-size: clamp(44px, 5.8vw, 84px); }
-  .hero-row {
-    grid-template-columns: 340px 1fr;
-    align-items: center;
-    gap: 64px;
-    margin-top: 28px;
   }
   .scroll-hint {
     position: absolute;
-    left: max(32px, calc((100vw - 1200px) / 2 + 32px));
     bottom: 36px;
     display: flex;
     align-items: center;
@@ -732,15 +766,25 @@ h2 {
     padding: 0;
     border: 0;
     background: transparent;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.1em;
     color: rgba(255, 255, 255, 0.6);
     transition: color .15s;
   }
   .scroll-hint .icon { width: 16px; height: 16px; transform: rotate(90deg); }
   .scroll-hint:hover { color: var(--orange); }
+}
+
+@media (min-width: 901px) and (min-height: 700px) {
+  .hero-copy { gap: 36px; padding: 0 32px 9vh; }
+  .hero-copy h1 { font-size: clamp(44px, 5.8vw, 84px); }
+  .hero-row {
+    grid-template-columns: 340px 1fr;
+    align-items: center;
+    gap: 64px;
+    margin-top: 28px;
+  }
+  .scroll-hint { left: max(32px, calc((100vw - 1440px) / 2 + 32px)); }
 
   .about { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
   .about-art { max-width: 520px; }
@@ -762,10 +806,137 @@ h2 {
   .start-main { margin: auto 0; }
 }
 
-@media (max-width: 900px), (max-height: 699px) {
-  .reveal { opacity: 1; transform: none; }
-  .slide-inner { padding: 72px 20px; }
-  .start { gap: 56px; }
+@media (max-width: 900px) and (min-height: 560px) {
+  .slide-inner { padding: 24px 20px; }
+
+  .about,
+  .features,
+  .assistant,
+  .share,
+  .examples-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  h2 { margin: 14px 0 0; font-size: clamp(22px, 6.4vw, 34px); }
+  .text { max-width: none; margin-bottom: 0; font-size: 14px; line-height: 1.75; }
+  h2 + .text { margin-top: 12px; }
+  .text + .text { margin-top: 10px; }
+  .kicker { font-size: 12px; }
+
+  .hero-copy { gap: 20px; padding: 0 20px 64px; }
+  .hero-copy h1 { font-size: clamp(28px, 8.6vw, 60px); }
+  .hero-row { gap: 22px; margin-top: 4px; }
+  .lead { max-width: 480px; font-size: 13px; line-height: 1.7; }
+  .hero-actions { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .hero-actions .btn { width: 100%; max-width: 360px; }
+  .scroll-hint { left: 20px; bottom: 22px; }
+
+  .btn-lg { height: auto; min-height: 50px; padding: 12px 20px; font-size: 13px; white-space: normal; text-align: left; }
+
+  .about-art { gap: 12px; }
+  .art-a, .art-b { aspect-ratio: 16 / 10; }
+  .about-card { left: 12px; bottom: -14px; padding: 10px 14px; }
+  .about-card strong { font-size: 13px; }
+  .about-card span { font-size: 11px; }
+  .about-copy .btn { margin-top: 18px; }
+
+  .panels,
+  .links,
+  .examples,
+  .steps {
+    display: flex;
+    gap: 12px;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panels::-webkit-scrollbar,
+  .links::-webkit-scrollbar,
+  .examples::-webkit-scrollbar,
+  .steps::-webkit-scrollbar { display: none; }
+  .panels > *,
+  .links > *,
+  .examples > *,
+  .steps > * {
+    flex: 0 0 min(76vw, 300px);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .features { gap: 22px; }
+  .panel-art { aspect-ratio: 2 / 1; }
+  .panel-body { padding: 16px 18px 20px; }
+  .panel-no { margin-bottom: 10px; }
+  .panel h3 { font-size: 16px; }
+  .panel p { line-height: 1.65; }
+
+  .assistant-copy { display: contents; }
+  .assistant .kicker { order: 1; }
+  .assistant h2 { order: 2; margin-top: -6px; }
+  .slots-wrap { order: 3; }
+  .steps { order: 4; margin-top: 0; }
+  .slots-wrap::before { display: none; }
+  .slots { padding: 18px; }
+  .slots h3 { margin: 6px 0 14px; font-size: 18px; }
+  .slots-grid { gap: 3px; }
+  .slots-meta { margin: 10px 0 0; }
+  .slots-next { display: none; }
+  .step {
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+  .step:last-child { border-bottom: 1px solid var(--border); }
+  .step-no { width: 28px; height: 28px; font-size: 12px; }
+  .step h3 { font-size: 15px; }
+  .step p { font-size: 13px; line-height: 1.6; }
+
+  .link-card { padding: 20px; }
+  .link-card strong { font-size: 17px; }
+  .link-row { gap: 10px; margin-top: 8px; padding: 10px 12px; }
+  .link-row code { font-size: 12px; }
+
+  .examples-wrap { gap: 22px; }
+  .examples-head { display: flex; flex-direction: column; gap: 0; }
+  .examples-head h2 { margin: 14px 0 0; }
+  .examples-head .text { margin-top: 12px; }
+  .example h3 { margin-top: 14px; font-size: 15px; }
+  .example-guest { margin-top: 4px; font-size: 12px; }
+  .example-tags { margin-top: 6px; font-size: 11px; }
+
+  .news-wrap { gap: 18px; }
+  .news-head h2 { margin: 14px 0 0; }
+
+  .start { gap: 0; height: 100%; justify-content: space-between; padding: 32px 20px 24px; }
+  .start-main { gap: 18px; margin: auto 0; }
+  .start-main h2 { font-size: clamp(30px, 9vw, 56px); }
+  .start-main p { font-size: 14px; line-height: 1.7; }
+  .start-main .btn { width: 100%; max-width: 360px; }
+  .start-foot { gap: 14px; padding-top: 20px; }
+  .foot-links { gap: 10px 22px; }
+}
+
+@media (max-width: 900px) and (min-height: 560px) and (max-height: 700px) {
+  .text-extra { display: none; }
+  .about-copy .btn { margin-top: 14px; }
+}
+
+@media (max-width: 900px) and (min-height: 560px) and (max-height: 620px) {
+  .about-art { display: none; }
+  .lead { display: none; }
+  .start { padding-top: 12px; }
+  .start-main { gap: 14px; }
+  .start-foot { padding-top: 14px; }
 }
 
 .ticks {
@@ -787,6 +958,7 @@ h2 {
   padding: 0;
   border: 0;
   background: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 .tick::after {
   content: '';
@@ -800,6 +972,14 @@ h2 {
 .ticks.light .tick::after { background: rgba(255, 255, 255, 0.4); }
 .ticks.light .tick:hover::after { background: #fff; }
 .ticks.light .tick.active::after { background: var(--orange); }
+
+@media (max-width: 900px) {
+  .ticks { right: 4px; }
+  .tick { width: 18px; height: 24px; }
+  .tick::after,
+  .tick:hover::after { width: 5px; }
+  .tick.active::after { width: 13px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .track { transition: none; }

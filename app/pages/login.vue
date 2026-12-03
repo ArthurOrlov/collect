@@ -124,7 +124,6 @@ h1 { font-size: 28px; margin-bottom: 6px; }
 }
 .toggle-mode a {
   color: var(--accent);
-  font-weight: 500;
   text-decoration: none;
 }
 .toggle-mode a:hover { text-decoration: underline; }

@@ -398,7 +398,6 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
 }
 .chip-parent { color: var(--text-3); }
 .chip-parent::after { content: '›'; margin-left: 4px; }
-.chip-label { font-weight: 500; }
 .chip-x {
   width: 18px;
   height: 18px;
@@ -464,7 +463,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   user-select: none;
 }
 .row.active { background: var(--surface-muted); }
-.row.create { color: var(--accent); font-weight: 500; }
+.row.create { color: var(--accent); }
 
 .expander,
 .expander-spacer {
@@ -501,7 +500,6 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
 .box svg { width: 12px; height: 12px; }
 
 .row-label { flex: 0 1 auto; min-width: 0; }
-.row.selected .row-label { font-weight: 500; }
 .row-hint {
   margin-left: auto;
   padding-left: 12px;

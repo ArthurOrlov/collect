@@ -192,7 +192,6 @@ const formatDate = (ts: string) =>
   gap: 4px;
   margin-bottom: 20px;
   font-size: 14px;
-  font-weight: 500;
   color: var(--text-2);
   text-decoration: none;
   transition: color .15s;
