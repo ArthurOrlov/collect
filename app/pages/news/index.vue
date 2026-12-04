@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>Новости</h1>
-        <p class="page-sub">Что нового в мире коллекций</p>
+        <p class="page-sub">Что нового в мире коллекций/</p>
       </div>
     </div>
 
