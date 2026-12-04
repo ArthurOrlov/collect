@@ -18,6 +18,8 @@ jobs:
       - run: npx nuxt build --preset github_pages
         env:
           NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/
+          SUPABASE_URL: "https://fbehjpmlmbjybscnpglm.supabase.co"
+          SUPABASE_KEY: "sb_publishable_wMypcK7qzG5_PF2ygLB7Vg_CwhhtV9v"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

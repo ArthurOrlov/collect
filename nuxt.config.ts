@@ -25,6 +25,11 @@ export default defineNuxtConfig({
       ]
     }
   },
+  routeRules: {
+    '/my': { prerender: false },
+    '/collections/**': { prerender: false },
+    '/profile': { prerender: false }
+  },
   supabase: {
     serviceKey: import.meta.env.SUPABASE_SERVICE_KEY,
     redirectOptions: {
