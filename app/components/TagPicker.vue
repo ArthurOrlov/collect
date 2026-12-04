@@ -351,13 +351,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   gap: 6px;
   min-height: 40px;
   padding: 5px 34px 5px 8px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
   transition: border-color .15s, box-shadow .15s;
 }
-.control:hover { border-color: var(--text-3); }
+.control:hover { background: var(--surface); }
 .control:focus-visible,
 .control.open {
   outline: none;
@@ -394,7 +394,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   border-radius: 4px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .chip-parent { color: var(--text-3); }
 .chip-parent::after { content: '›'; margin-left: 4px; }
@@ -411,7 +411,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   line-height: 1;
   color: var(--text-2);
 }
-.chip-x:hover { background: rgba(70, 117, 89, 0.14); color: var(--accent); }
+.chip-x:hover { background: rgba(124, 179, 146, 0.14); color: var(--accent-ink); }
 
 .panel {
   position: absolute;
@@ -420,7 +420,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   right: 0;
   z-index: 20;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: var(--radius);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
   overflow: hidden;
@@ -463,7 +463,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   user-select: none;
 }
 .row.active { background: var(--surface-muted); }
-.row.create { color: var(--accent); }
+.row.create { color: var(--accent-ink); }
 
 .expander,
 .expander-spacer {
@@ -494,7 +494,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   background: var(--surface);
-  color: #fff;
+  color: var(--deep);
 }
 .box.checked { background: var(--accent); border-color: var(--accent); }
 .box svg { width: 12px; height: 12px; }

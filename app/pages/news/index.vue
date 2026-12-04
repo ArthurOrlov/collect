@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>Новости</h1>
-        <p class="page-sub">Что нового в lil collect</p>
+        <p class="page-sub">Что нового в мире коллекций</p>
       </div>
     </div>
 
@@ -96,8 +96,8 @@ onMounted(load)
   min-width: 42px;
   height: 42px;
   padding: 0 12px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  border: 0;
   border-radius: var(--radius);
   font-size: 14px;
   color: var(--text);
@@ -106,8 +106,8 @@ onMounted(load)
 }
 .pager-btn .icon { width: 18px; height: 18px; }
 .pager-btn .flip { transform: scaleX(-1); }
-.pager-btn:hover { background: var(--text); border-color: var(--text); color: #fff; }
+.pager-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
 .pager-btn:active { transform: scale(.94); }
-.pager-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pager-btn.active { background: var(--accent); color: var(--deep); }
 .pager-btn.off { opacity: .35; pointer-events: none; }
 </style>

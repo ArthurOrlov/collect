@@ -91,15 +91,15 @@ onMounted(async () => {
   justify-content: center;
   width: 42px;
   height: 42px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  background: var(--surface-muted);
+  border: 0;
+  border-radius: 50%;
   color: var(--text);
-  transition: background .25s, color .25s, border-color .25s, transform .12s;
+  transition: background .25s, color .25s, transform .12s;
 }
 .arrow .icon { width: 18px; height: 18px; }
 .arrow .flip { transform: scaleX(-1); }
-.arrow:hover:not(:disabled) { background: var(--text); border-color: var(--text); color: #fff; }
+.arrow:hover:not(:disabled) { background: var(--accent); color: var(--deep); }
 .arrow:active:not(:disabled) { transform: scale(.92); }
 .arrow:disabled { opacity: .35; cursor: default; }
 

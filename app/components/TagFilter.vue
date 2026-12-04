@@ -60,7 +60,7 @@ const choose = (depth: number, label: string) => {
 </script>
 
 <style scoped>
-.filter { margin-bottom: 20px; }
+.filter { margin-bottom: 28px; }
 
 .filter-row {
   display: flex;
@@ -68,26 +68,27 @@ const choose = (depth: number, label: string) => {
   gap: 6px;
   margin-bottom: 8px;
 }
-.filter-row:nth-child(n + 2) { padding-left: 14px; border-left: 2px solid var(--border); }
+.filter-row:nth-child(n + 2) { padding-left: 16px; }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  height: 34px;
+  padding: 0 16px;
+  background: var(--surface-muted);
+  border: 0;
+  border-radius: var(--pill);
   font-size: 13px;
   color: var(--text-2);
-  transition: background .15s, border-color .15s, color .15s;
+  transition: background .25s, color .25s, transform .2s, box-shadow .25s;
 }
-.pill:hover { border-color: var(--accent); color: var(--accent); }
+.pill:hover { background: var(--sage); color: var(--text); }
+.pill:active { transform: scale(.96); }
 .pill.active {
   background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  color: var(--deep);
+  box-shadow: 0 6px 16px rgba(124, 179, 146, 0.28);
 }
 .count { font-size: 12px; opacity: .6; }
 </style>

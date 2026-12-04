@@ -160,20 +160,21 @@ onBeforeUnmount(() => {
 .nav {
   position: absolute;
   top: 50%;
+  margin-top: -30px;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 50%;
   color: var(--text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: background .15s, border-color .15s;
+  box-shadow: 0 6px 18px rgba(100, 80, 60, 0.18);
+  transition: background .25s, color .25s, transform .2s;
 }
-.nav:hover { background: var(--surface-muted); border-color: var(--text-3); }
+.nav:hover { background: var(--accent); color: var(--deep); }
 .nav svg { width: 18px; height: 18px; }
 .prev { left: 8px; }
 .next { right: 8px; }

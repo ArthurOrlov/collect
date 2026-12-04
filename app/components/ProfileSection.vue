@@ -2,8 +2,9 @@
   <section class="profile">
     <div class="profile-top">
       <h2 class="section-title">Мой профиль</h2>
-      <button v-if="!editing" type="button" class="btn btn-secondary" @click="startEdit">
-        {{ hasData ? 'Редактировать' : 'Заполнить профиль' }}
+      <button v-if="!editing" type="button" class="btn btn-secondary btn-sm" @click="startEdit">
+        <AppIcon name="edit" />
+        {{ hasData ? 'Редактировать' : 'Заполнить' }}
       </button>
     </div>
 
@@ -16,7 +17,7 @@
 
         <label class="field">
           <span class="field-label">Телефон</span>
-          <input v-model="form.phone" type="tel" maxlength="30" autocomplete="tel" placeholder="+7 900 000-00-00" />
+          <input :value="form.phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" placeholder="+7 (900) 000-00-00" @input="onPhoneInput" />
         </label>
 
         <label class="field">
@@ -38,36 +39,38 @@
       <p v-if="error" class="form-error">{{ error }}</p>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" :disabled="saving" @click="editing = false">Отмена</button>
+        <button type="button" class="btn btn-ghost" :disabled="saving" @click="editing = false">Отмена</button>
         <button type="submit" class="btn btn-primary" :disabled="saving">
           {{ saving ? 'Сохранение...' : 'Сохранить' }}
         </button>
       </div>
     </form>
 
-    <div v-else-if="hasData" class="profile-card">
-      <dl class="profile-list">
-        <div v-if="details.name" class="row">
-          <dt>Имя</dt>
-          <dd>{{ details.name }}</dd>
+    <div v-else-if="hasData" class="me">
+      <span class="avatar" aria-hidden="true">
+        <template v-if="initial">{{ initial }}</template>
+        <AppIcon v-else name="leaf" />
+      </span>
+
+      <div class="me-body">
+        <p v-if="details.name" class="me-name">{{ details.name }}</p>
+        <p v-if="details.about" class="me-about">{{ details.about }}</p>
+
+        <div v-if="details.phone || details.email || details.website" class="chips">
+          <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
+            <AppIcon name="phone" />
+            {{ details.phone }}
+          </a>
+          <a v-if="details.email" class="chip" :href="`mailto:${details.email}`">
+            <AppIcon name="mail" />
+            {{ details.email }}
+          </a>
+          <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="noopener noreferrer">
+            <AppIcon name="globe" />
+            {{ details.website }}
+          </a>
         </div>
-        <div v-if="details.phone" class="row">
-          <dt>Телефон</dt>
-          <dd><a :href="`tel:${phoneHref}`">{{ details.phone }}</a></dd>
-        </div>
-        <div v-if="details.email" class="row">
-          <dt>Почта</dt>
-          <dd><a :href="`mailto:${details.email}`">{{ details.email }}</a></dd>
-        </div>
-        <div v-if="details.website" class="row">
-          <dt>Сайт</dt>
-          <dd><a :href="websiteHref" target="_blank" rel="noopener noreferrer">{{ details.website }}</a></dd>
-        </div>
-        <div v-if="details.about" class="row">
-          <dt>О себе</dt>
-          <dd class="about">{{ details.about }}</dd>
-        </div>
-      </dl>
+      </div>
     </div>
 
     <div v-else-if="detailsLoaded" class="empty">
@@ -88,6 +91,8 @@ const form = reactive<ProfileDetails>({ name: '', phone: '', email: '', website:
 
 const hasData = computed(() => Object.values(details.value).some(v => v))
 
+const initial = computed(() => details.value.name.charAt(0).toUpperCase())
+
 const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
 
 const websiteHref = computed(() => {
@@ -95,14 +100,40 @@ const websiteHref = computed(() => {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`
 })
 
+const formatPhone = (raw: string) => {
+  let digits = raw.replace(/\D/g, '')
+  if (!digits) return ''
+  if (digits[0] === '8') digits = `7${digits.slice(1)}`
+  else if (digits[0] !== '7') digits = `7${digits}`
+  const d = digits.slice(1, 11)
+  let out = '+7'
+  if (d.length) out += ` (${d.slice(0, 3)}`
+  if (d.length > 3) out += `) ${d.slice(3, 6)}`
+  if (d.length > 6) out += `-${d.slice(6, 8)}`
+  if (d.length > 8) out += `-${d.slice(8, 10)}`
+  return out
+}
+
+const onPhoneInput = (e: Event) => {
+  const el = e.target as HTMLInputElement
+  const formatted = formatPhone(el.value)
+  el.value = formatted
+  form.phone = formatted
+}
+
 const startEdit = () => {
   Object.assign(form, details.value)
+  form.phone = formatPhone(details.value.phone)
   error.value = ''
   editing.value = true
 }
 
 const onSubmit = async () => {
   if (saving.value) return
+  if (form.phone && form.phone.replace(/\D/g, '').length < 11) {
+    error.value = 'Введите номер телефона полностью'
+    return
+  }
   saving.value = true
   error.value = ''
   try {
@@ -119,27 +150,17 @@ onMounted(fetchDetails)
 </script>
 
 <style scoped>
-.profile {
-  margin-bottom: 64px;
-  padding-bottom: 40px;
-  border-bottom: 1px solid var(--border);
-}
+.profile { margin-bottom: 72px; }
 .profile-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 .profile-top .section-title { margin-bottom: 0; }
 
-.profile-card,
-.profile-form {
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
+.profile-form { max-width: 760px; }
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -150,27 +171,73 @@ onMounted(fetchDetails)
   justify-content: flex-end;
   gap: 8px;
 }
-.form-error {
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: var(--danger);
-}
 
-.profile-list { display: grid; gap: 14px; }
-.row {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 16px;
-  font-size: 14px;
+.me {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
 }
-.row dt { color: var(--text-3); }
-.row dd { min-width: 0; overflow-wrap: anywhere; }
-.row a { color: var(--accent); text-decoration: none; }
-.row a:hover { text-decoration: underline; }
-.about { white-space: pre-line; line-height: 1.6; }
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--sage) 0%, var(--sun) 100%);
+  box-shadow: 0 10px 24px rgba(246, 185, 140, 0.3);
+  font-family: var(--font-display);
+  font-size: 30px;
+  color: var(--deep);
+}
+.avatar .icon { width: 30px; height: 30px; }
+.me-body { min-width: 0; padding-top: 4px; }
+.me-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+}
+.me-about {
+  max-width: 640px;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 9px 16px;
+  border-radius: var(--pill);
+  background: var(--accent-soft);
+  font-size: 13.5px;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background .25s, transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s;
+}
+.chip .icon { width: 16px; height: 16px; color: var(--accent-ink); }
+.chip:hover {
+  background: var(--sage);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(124, 179, 146, 0.18);
+}
 
 @media (max-width: 700px) {
   .form-grid { grid-template-columns: 1fr; }
-  .row { grid-template-columns: 1fr; gap: 2px; }
+  .me { gap: 16px; }
+  .avatar { width: 58px; height: 58px; font-size: 24px; }
+  .me-name { font-size: 20px; }
 }
 </style>

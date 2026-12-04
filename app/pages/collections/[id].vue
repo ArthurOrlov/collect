@@ -205,8 +205,8 @@ const formatDate = (ts: string) =>
   gap: 32px;
   margin-bottom: 48px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 

@@ -2,7 +2,7 @@
   <header class="header">
     <div class="header-inner">
       <NuxtLink to="/" class="logo" aria-label="lil collect — на главную" @click="open('top')">
-        <AppLogo />
+        <AppLogo :size="42" />
       </NuxtLink>
 
       <nav class="nav" aria-label="Основная навигация">
@@ -11,7 +11,6 @@
         <a href="/" class="nav-link" @click.prevent="open('share')">Делиться</a>
         <a href="/" class="nav-link" @click.prevent="open('examples')">Примеры</a>
         <NuxtLink to="/news" class="nav-link" active-class="active">Новости</NuxtLink>
-        <NuxtLink v-if="user" to="/my" class="nav-link" active-class="active">Мои коллекции</NuxtLink>
       </nav>
 
       <div class="header-actions">

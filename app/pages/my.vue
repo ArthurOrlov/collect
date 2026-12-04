@@ -1,5 +1,5 @@
 <template>
-  <div class="container page">
+  <div class="container page my">
     <ProfileSection />
 
     <div class="page-header">
@@ -165,15 +165,27 @@ const onSave = async (data: {
 </script>
 
 <style scoped>
+.my { position: relative; overflow-x: clip; }
+.my::before {
+  content: '';
+  position: absolute;
+  top: -140px;
+  left: -120px;
+  width: 560px;
+  height: 560px;
+  background: radial-gradient(closest-side, rgba(246, 185, 140, 0.2), rgba(246, 185, 140, 0));
+  pointer-events: none;
+}
+.my > * { position: relative; }
+.my .page-header { margin-bottom: 32px; }
+.my .page-header h1 { font-size: 38px; }
 .page-sub {
-  margin-top: 4px;
+  margin-top: 6px;
   font-size: 14px;
   color: var(--text-2);
 }
 .recommended,
 .news {
-  margin-top: 64px;
-  padding-top: 40px;
-  border-top: 1px solid var(--border);
+  margin-top: 88px;
 }
 </style>

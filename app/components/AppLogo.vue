@@ -1,11 +1,11 @@
 <template>
   <span class="lockup" :class="{ light }">
     <svg :width="size" :height="size" viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="10" :fill="light ? '#f4f7f2' : '#2f5d46'" />
-      <rect x="9" y="8" width="4.4" height="24" rx="1.2" :fill="light ? '#1d3d30' : '#f4f7f2'" />
-      <rect x="17.8" y="17" width="4.4" height="15" rx="1.2" :fill="light ? '#1d3d30' : '#f4f7f2'" />
-      <rect x="17.8" y="8" width="4.4" height="5" rx="1.2" fill="#e6c9ad" />
-      <rect x="26.6" y="8" width="4.4" height="24" rx="1.2" :fill="light ? '#1d3d30' : '#f4f7f2'" />
+      <rect width="40" height="40" rx="10" :fill="light ? '#fffdf9' : '#7cb392'" />
+      <rect x="9" y="8" width="4.4" height="24" rx="1.2" :fill="light ? '#285240' : '#fffdf9'" />
+      <rect x="17.8" y="17" width="4.4" height="15" rx="1.2" :fill="light ? '#285240' : '#fffdf9'" />
+      <rect x="17.8" y="8" width="4.4" height="5" rx="1.2" fill="#f2a65a" />
+      <rect x="26.6" y="8" width="4.4" height="24" rx="1.2" :fill="light ? '#285240' : '#fffdf9'" />
     </svg>
     <span v-if="withText" class="word">
       <span class="lil">lil</span> collect
@@ -36,7 +36,7 @@ withDefaults(defineProps<{ size?: number; withText?: boolean; light?: boolean }>
   white-space: nowrap;
   color: var(--text);
 }
-.lil { color: var(--accent); }
+.lil { color: var(--accent-ink); }
 .light .word { color: #fff; }
 .light .lil { color: var(--mint); }
 </style>

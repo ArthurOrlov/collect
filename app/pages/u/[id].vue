@@ -90,7 +90,7 @@ onMounted(async () => {
   margin-bottom: 36px;
   padding: 28px;
   background: var(--accent-soft);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-xl);
 }
 .avatar {
@@ -101,9 +101,9 @@ onMounted(async () => {
   width: 68px;
   height: 68px;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 50%;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .avatar .icon { width: 30px; height: 30px; }
 .profile-info { flex: 1; min-width: 0; }

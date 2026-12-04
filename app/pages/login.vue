@@ -90,11 +90,11 @@ const handleSubmit = async () => {
 
 <style scoped>
 .auth-wrap {
-  min-height: calc(100vh - 66px);
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 20px;
+  padding: calc(var(--header-h) + 24px) 20px 48px;
   background: var(--bg);
 }
 .auth {
@@ -102,8 +102,8 @@ const handleSubmit = async () => {
   max-width: 420px;
   padding: 40px 36px 34px;
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
 }
 .auth-logo {
   display: inline-flex;
@@ -123,7 +123,7 @@ h1 { font-size: 28px; margin-bottom: 6px; }
   color: var(--text-2);
 }
 .toggle-mode a {
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: none;
 }
 .toggle-mode a:hover { text-decoration: underline; }

@@ -36,30 +36,33 @@ const tags = computed(() => (props.collection.tags ?? []).map(canonicalTag).filt
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
   text-decoration: none;
   color: inherit;
-  transition: border-color .15s, box-shadow .15s;
-}
-.card:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
 }
 
-.card-image { aspect-ratio: 4 / 3; }
+.card-image {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 6px 18px rgba(100, 80, 60, 0.08);
+  transition: transform .45s cubic-bezier(.2, .7, .2, 1), box-shadow .45s ease;
+}
+.card-image img { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.card:hover .card-image {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(100, 80, 60, 0.16);
+}
+.card:hover .card-image img { transform: scale(1.05); }
 
 .card-body {
   display: flex;
   flex-direction: column;
   gap: 6px;
   flex: 1;
-  padding: 14px 16px 16px;
+  padding: 16px 6px 4px;
 }
 .card-body h3 {
-  font-size: 15px;
+  font-size: 16px;
+  transition: color .25s;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -74,6 +77,7 @@ const tags = computed(() => (props.collection.tags ?? []).map(canonicalTag).filt
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.card:hover .card-body h3 { color: var(--accent-ink); }
 .card-body .tag-list { margin-top: auto; padding-top: 6px; }
 .tag-more { background: var(--surface-muted); color: var(--text-2); }
 </style>
