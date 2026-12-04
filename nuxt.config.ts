@@ -31,7 +31,6 @@ export default defineNuxtConfig({
     '/profile': { prerender: false }
   },
   supabase: {
-    serviceKey: import.meta.env.SUPABASE_SERVICE_KEY,
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
