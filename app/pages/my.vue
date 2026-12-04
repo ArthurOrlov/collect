@@ -1,5 +1,7 @@
 <template>
   <div class="container page">
+    <ProfileSection />
+
     <div class="page-header">
       <div>
         <h1>Мои коллекции</h1>

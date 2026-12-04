@@ -318,6 +318,7 @@ html.no-scroll body { overflow: hidden; }
 
 input[type="text"],
 input[type="email"],
+input[type="tel"],
 input[type="password"],
 textarea {
   width: 100%;
@@ -340,6 +341,7 @@ input::placeholder,
 textarea::placeholder { color: var(--text-3); }
 input[type="text"]:focus,
 input[type="email"]:focus,
+input[type="tel"]:focus,
 input[type="password"]:focus,
 textarea:focus {
   border-color: var(--accent);
