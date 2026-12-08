@@ -30,7 +30,8 @@
       </svg>
     </div>
 
-    <div v-if="open" class="panel">
+    <Teleport to="body">
+    <div v-if="open" ref="panelEl" class="panel" :style="panelStyle">
       <div class="search">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="9" cy="9" r="5.5" />
@@ -100,6 +101,7 @@
         </template>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -129,6 +131,8 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
+const panelEl = ref<HTMLElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 const searchEl = ref<HTMLInputElement | null>(null)
 const listEl = ref<HTMLElement | null>(null)
 
@@ -284,7 +288,26 @@ function expandSelected() {
   }
 }
 
+const PANEL_HEIGHT = 380
+
+function updatePosition() {
+  const control = root.value?.querySelector<HTMLElement>('.control')
+  if (!control) return
+  const r = control.getBoundingClientRect()
+  const below = window.innerHeight - r.bottom - 12
+  const above = r.top - 12
+  const flip = below < PANEL_HEIGHT && above > below
+  const style: Record<string, string> = {
+    left: `${r.left}px`,
+    width: `${r.width}px`
+  }
+  if (flip) style.bottom = `${window.innerHeight - r.top + 6}px`
+  else style.top = `${r.bottom + 6}px`
+  panelStyle.value = style
+}
+
 async function openPanel() {
+  updatePosition()
   open.value = true
   query.value = ''
   active.value = -1
@@ -333,11 +356,28 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 const onOutside = (e: MouseEvent) => {
-  if (open.value && root.value && !root.value.contains(e.target as Node)) closePanel()
+  const target = e.target as Node
+  if (open.value && root.value && !root.value.contains(target) && !panelEl.value?.contains(target)) closePanel()
 }
 
-onMounted(() => document.addEventListener('mousedown', onOutside))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
+const onViewportChange = () => { if (open.value) updatePosition() }
+
+watch(() => props.modelValue.length, async () => {
+  if (!open.value) return
+  await nextTick()
+  updatePosition()
+})
+
+onMounted(() => {
+  document.addEventListener('mousedown', onOutside)
+  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('scroll', onViewportChange, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onOutside)
+  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('scroll', onViewportChange, true)
+})
 </script>
 
 <style scoped>
@@ -414,11 +454,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
 .chip-x:hover { background: rgba(124, 179, 146, 0.14); color: var(--accent-ink); }
 
 .panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 20;
+  position: fixed;
+  z-index: 300;
   background: var(--surface);
   border: 0;
   border-radius: var(--radius);

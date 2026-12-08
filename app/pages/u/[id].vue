@@ -4,11 +4,26 @@
       <span class="avatar"><AppIcon name="leaf" /></span>
 
       <div class="profile-info">
-        <h1>Коллекционер #{{ shortId }}</h1>
+        <h1>{{ details.name || `Коллекционер #${shortId}` }}</h1>
         <p v-if="loaded">
           {{ countLabel }}
           <template v-if="isOwner"> · это ваш профиль</template>
         </p>
+        <p v-if="details.about" class="about">{{ details.about }}</p>
+        <div v-if="details.phone || details.email || details.website" class="chips">
+          <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
+            <AppIcon name="phone" />
+            {{ details.phone }}
+          </a>
+          <a v-if="details.email" class="chip" :href="`mailto:${details.email}`">
+            <AppIcon name="mail" />
+            {{ details.email }}
+          </a>
+          <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="noopener noreferrer">
+            <AppIcon name="globe" />
+            {{ details.website }}
+          </a>
+        </div>
       </div>
 
       <div class="profile-actions">
@@ -44,16 +59,26 @@
 
 <script setup lang="ts">
 import type { Collection } from '~/composables/useCollections'
+import type { ProfileDetails } from '~/composables/useUserProfile'
 
 const route = useRoute()
 const user = useSupabaseUser()
+const supabase = useSupabaseClient() as any
 const { fetchPublicCollectionsByUser } = useCollections()
 
 const profileId = computed(() => String(route.params.id ?? ''))
 const shortId = computed(() => profileId.value.slice(0, 4))
 
 const collections = ref<Collection[]>([])
+const details = ref<ProfileDetails>({ name: '', phone: '', email: '', website: '', about: '' })
 const loaded = ref(false)
+
+const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
+
+const websiteHref = computed(() => {
+  const url = details.value.website
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`
+})
 const showShare = ref(false)
 
 const isOwner = computed(() => {
@@ -74,10 +99,15 @@ const countLabel = computed(() => {
   return `${n} публичных коллекций`
 })
 
-useHead(() => ({ title: `Коллекционер #${shortId.value} — lil collect` }))
+useHead(() => ({ title: `${details.value.name || `Коллекционер #${shortId.value}`} — lil collect` }))
 
 onMounted(async () => {
-  collections.value = await fetchPublicCollectionsByUser(profileId.value)
+  const [list, publicDetails] = await Promise.all([
+    fetchPublicCollectionsByUser(profileId.value),
+    fetchPublicProfile(supabase, profileId.value)
+  ])
+  collections.value = list
+  details.value = publicDetails
   loaded.value = true
 })
 </script>
@@ -109,6 +139,27 @@ onMounted(async () => {
 .profile-info { flex: 1; min-width: 0; }
 .profile-info h1 { font-size: 28px; }
 .profile-info p { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+.about {
+  max-width: 640px;
+  margin-top: 10px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--pill);
+  background: var(--surface);
+  font-size: 13.5px;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.chip .icon { width: 16px; height: 16px; color: var(--accent-ink); }
 .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 700px) {

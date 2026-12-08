@@ -1,7 +1,9 @@
 <template>
   <div class="modal-overlay" @click.self="emit('close')" @keydown.esc="emit('close')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="collection-form-title">
-      <h2 id="collection-form-title" class="modal-title">Новая коллекция</h2>
+      <h2 id="collection-form-title" class="modal-title">
+        {{ collectionToEdit ? 'Редактировать коллекцию' : 'Новая коллекция' }}
+      </h2>
 
       <form @submit.prevent="onSubmit">
         <label class="field">
@@ -47,7 +49,7 @@
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" @click="emit('close')">Отмена</button>
           <button type="submit" class="btn btn-primary" :disabled="saving">
-            {{ saving ? 'Создание...' : 'Создать' }}
+            {{ saving ? 'Сохранение...' : (collectionToEdit ? 'Сохранить' : 'Создать') }}
           </button>
         </div>
       </form>
@@ -56,27 +58,32 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import type { Collection } from '~/composables/useCollections'
+
+const props = defineProps<{
   saving?: boolean
   extraTags?: string[]
+  collectionToEdit?: Collection | null
 }>()
 
 const emit = defineEmits<{
   close: []
-  save: [data: { title: string; description: string; imageFile: File | null; isPublic: boolean; tags: string[] }]
+  save: [data: { title: string; description: string; imageFile: File | null; removeImage: boolean; isPublic: boolean; tags: string[] }]
 }>()
 
-const title = ref('')
-const description = ref('')
+const title = ref(props.collectionToEdit?.title || '')
+const description = ref(props.collectionToEdit?.description || '')
 const imageFile = ref<File | null>(null)
-const imagePreview = ref<string | null>(null)
-const tags = ref<string[]>([])
-const isPublic = ref(false)
+const imagePreview = ref<string | null>(props.collectionToEdit?.image_url || null)
+const tags = ref<string[]>([...(props.collectionToEdit?.tags ?? [])])
+const isPublic = ref(props.collectionToEdit?.is_public ?? false)
+const removedImage = ref(false)
 
 const onFile = (e: Event) => {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   imageFile.value = file
+  removedImage.value = false
   const reader = new FileReader()
   reader.onload = () => { imagePreview.value = reader.result as string }
   reader.readAsDataURL(file)
@@ -85,6 +92,7 @@ const onFile = (e: Event) => {
 const removeImage = () => {
   imageFile.value = null
   imagePreview.value = null
+  removedImage.value = true
 }
 
 const onSubmit = () => {
@@ -93,6 +101,7 @@ const onSubmit = () => {
     title: title.value.trim(),
     description: description.value.trim(),
     imageFile: imageFile.value,
+    removeImage: removedImage.value,
     isPublic: isPublic.value,
     tags: tags.value
   })

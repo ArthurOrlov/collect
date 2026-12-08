@@ -120,10 +120,16 @@ function reshuffle() {
   const pool = prefix.length
     ? recommended.value.filter(c => (c.tags ?? []).some(t => matchesPrefix(t, prefix)))
     : recommended.value
-  slides.value = shuffle(pool).slice(0, MAX_SLIDES)
+  const mine = collections.value.flatMap(c => (c.tags ?? []).map(t => tagSegments(canonicalTag(t))).filter(s => s.length))
+  const score = (c: Collection) => Math.max(0, ...(c.tags ?? []).map(t => relatedness(t, mine)))
+  const ranked = shuffle(pool)
+    .map(c => ({ c, s: score(c) }))
+    .sort((a, b) => b.s - a.s)
+    .map(x => x.c)
+  slides.value = ranked.slice(0, MAX_SLIDES)
 }
 
-watch([recommended, selectedPath], reshuffle)
+watch([recommended, collections, selectedPath], reshuffle)
 
 onMounted(async () => {
   await Promise.all([
@@ -176,7 +182,7 @@ const onSave = async (data: {
   background: radial-gradient(closest-side, rgba(246, 185, 140, 0.2), rgba(246, 185, 140, 0));
   pointer-events: none;
 }
-.my > * { position: relative; }
+.my > :not(.modal-overlay) { position: relative; }
 .my .page-header { margin-bottom: 32px; }
 .my .page-header h1 { font-size: 38px; }
 .page-sub {

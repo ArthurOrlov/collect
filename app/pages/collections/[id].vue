@@ -22,10 +22,16 @@
 
         <p class="date">Создано {{ formatDate(collection.created_at) }}</p>
 
-        <button type="button" class="btn btn-secondary share-btn" @click="showShare = true">
-          <AppIcon name="share" />
-          Поделиться коллекцией
-        </button>
+        <div class="header-actions">
+          <button type="button" class="btn btn-secondary" @click="showShare = true">
+            <AppIcon name="share" />
+            Поделиться коллекцией
+          </button>
+          <button v-if="isOwner" type="button" class="btn btn-secondary" @click="showCollectionForm = true">
+            <AppIcon name="edit" />
+            Редактировать
+          </button>
+        </div>
       </div>
     </div>
 
@@ -61,6 +67,15 @@
       @save="onSave"
     />
 
+    <CollectionForm
+      v-if="showCollectionForm && collection"
+      :saving="savingCollection"
+      :collection-to-edit="collection"
+      :extra-tags="customTags"
+      @close="showCollectionForm = false"
+      @save="onSaveCollection"
+    />
+
     <ShareModal
       v-if="showShare && shareUrl"
       :url="shareUrl"
@@ -88,7 +103,7 @@ import type { Collection } from '~/composables/useCollections'
 import type { Item } from '~/composables/useItems'
 
 const route = useRoute()
-const { fetchCollectionById } = useCollections()
+const { collections, recommended, fetchCollections, fetchRecommendedCollections, fetchCollectionById, updateCollection } = useCollections()
 const { items, fetchItems, addItem, updateItem, deleteItem } = useItems()
 const { isPremium, fetchProfile } = useUserProfile()
 const user = useSupabaseUser()
@@ -96,6 +111,8 @@ const collection = ref<Collection | null>(null)
 const showForm = ref(false)
 const showLimitModal = ref(false)
 const showShare = ref(false)
+const showCollectionForm = ref(false)
+const savingCollection = ref(false)
 const itemToEdit = ref<Item | null>(null)
 
 const loaded = ref(false)
@@ -108,6 +125,11 @@ const shareDescription = computed(() =>
   collection.value?.is_public
     ? 'Любой, у кого есть эта ссылка, сможет посмотреть коллекцию и её предметы.'
     : 'Эта коллекция приватная: по ссылке её сможете открыть только вы.'
+)
+
+const customTags = computed(() =>
+  rankTags([...recommended.value.map(c => c.tags), ...collections.value.map(c => c.tags)])
+    .filter(t => !isTaxonomyTag(t))
 )
 
 const collectionTags = computed(() =>
@@ -129,8 +151,35 @@ onMounted(async () => {
 
   if (collection.value) {
     await fetchItems(id)
+    if (isOwner.value) {
+      await Promise.all([fetchCollections(), fetchRecommendedCollections()])
+    }
   }
 })
+
+const onSaveCollection = async (data: {
+  title: string
+  description: string
+  imageFile: File | null
+  removeImage: boolean
+  isPublic: boolean
+  tags: string[]
+}) => {
+  if (!collection.value || savingCollection.value) return
+  savingCollection.value = true
+  try {
+    const updated = await updateCollection(collection.value.id, {
+      ...data,
+      currentImageUrl: collection.value.image_url
+    })
+    if (updated) {
+      collection.value = updated
+      showCollectionForm.value = false
+    }
+  } finally {
+    savingCollection.value = false
+  }
+}
 
 const handleAddClick = () => {
   if (!isPremium.value && items.value.length >= 15) {
@@ -221,7 +270,7 @@ const formatDate = (ts: string) =>
 }
 .collection-info .tag-list { margin-bottom: 20px; }
 .date { font-size: 13px; color: var(--text-3); }
-.share-btn { margin-top: 24px; }
+.header-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
 .items-section .page-header { margin-bottom: 20px; }
 .items-section .section-title { margin-bottom: 0; }

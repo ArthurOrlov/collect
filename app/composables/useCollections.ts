@@ -175,6 +175,45 @@ export const useCollections = () => {
     }
   }
 
+  const updateCollection = async (id: string, data: {
+    title: string
+    description: string
+    imageFile: File | null
+    removeImage: boolean
+    currentImageUrl: string | null
+    isPublic: boolean
+    tags: string[]
+  }) => {
+    let imageUrl = data.removeImage ? null : data.currentImageUrl
+
+    if (data.imageFile) {
+      const uploaded = await uploadImage(data.imageFile)
+      if (!uploaded) return null
+      imageUrl = uploaded
+    }
+
+    const { data: updated, error } = await supabase
+      .from('collections')
+      .update({
+        title: data.title,
+        description: data.description,
+        image_url: imageUrl,
+        is_public: data.isPublic,
+        tags: data.tags
+      } as any)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Ошибка обновления коллекции:', error.message)
+      return null
+    }
+
+    await fetchCollections()
+    return updated as Collection
+  }
+
   return {
     collections,
     recommended,
@@ -184,5 +223,6 @@ export const useCollections = () => {
     fetchCollectionById,
     fetchSimilarPublicCollections,
     addCollection,
+    updateCollection,
   }
 }

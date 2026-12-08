@@ -10,31 +10,58 @@
 
     <form v-if="editing" class="profile-form" @submit.prevent="onSubmit">
       <div class="form-grid">
-        <label class="field">
-          <span class="field-label">Имя</span>
-          <input v-model="form.name" type="text" maxlength="80" autocomplete="name" placeholder="Как вас зовут" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">Телефон</span>
-          <input :value="form.phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" placeholder="+7 (900) 000-00-00" @input="onPhoneInput" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">Почта</span>
-          <input v-model="form.email" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">Сайт</span>
-          <input v-model="form.website" type="text" inputmode="url" maxlength="200" placeholder="example.com" />
-        </label>
+        <div class="field-wrap">
+          <label class="field">
+            <span class="field-label">Имя</span>
+            <input v-model="form.name" type="text" maxlength="80" autocomplete="name" placeholder="Как вас зовут" />
+          </label>
+          <label class="checkbox pub">
+            <input v-model="flags.name" type="checkbox" />
+            <span>Показывать в публичном профиле</span>
+          </label>
+        </div>
+        <div class="field-wrap">
+          <label class="field">
+            <span class="field-label">Телефон</span>
+            <input :value="form.phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" placeholder="+7 (900) 000-00-00" @input="onPhoneInput" />
+          </label>
+          <label class="checkbox pub">
+            <input v-model="flags.phone" type="checkbox" />
+            <span>Показывать в публичном профиле</span>
+          </label>
+        </div>
+        <div class="field-wrap">
+          <label class="field">
+            <span class="field-label">Почта</span>
+            <input v-model="form.email" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com" />
+          </label>
+          <label class="checkbox pub">
+            <input v-model="flags.email" type="checkbox" />
+            <span>Показывать в публичном профиле</span>
+          </label>
+        </div>
+        <div class="field-wrap">
+          <label class="field">
+            <span class="field-label">Сайт</span>
+            <input v-model="form.website" type="text" inputmode="url" maxlength="200" placeholder="example.com" />
+          </label>
+          <label class="checkbox pub">
+            <input v-model="flags.website" type="checkbox" />
+            <span>Показывать в публичном профиле</span>
+          </label>
+        </div>
       </div>
 
-      <label class="field">
-        <span class="field-label">О себе</span>
-        <textarea v-model="form.about" rows="4" maxlength="1000" placeholder="Расскажите о себе и своих увлечениях" />
-      </label>
+      <div class="field-wrap">
+        <label class="field">
+          <span class="field-label">О себе</span>
+          <textarea v-model="form.about" rows="4" maxlength="1000" placeholder="Расскажите о себе и своих увлечениях" />
+        </label>
+        <label class="checkbox pub">
+          <input v-model="flags.about" type="checkbox" />
+          <span>Показывать в публичном профиле</span>
+        </label>
+      </div>
 
       <p v-if="error" class="form-error">{{ error }}</p>
 
@@ -80,14 +107,15 @@
 </template>
 
 <script setup lang="ts">
-import type { ProfileDetails } from '~/composables/useUserProfile'
+import type { ProfileDetails, PublicFlags } from '~/composables/useUserProfile'
 
-const { details, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
+const { details, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
 
 const editing = ref(false)
 const saving = ref(false)
 const error = ref('')
 const form = reactive<ProfileDetails>({ name: '', phone: '', email: '', website: '', about: '' })
+const flags = reactive<PublicFlags>({ name: false, phone: false, email: false, website: false, about: false })
 
 const hasData = computed(() => Object.values(details.value).some(v => v))
 
@@ -124,6 +152,7 @@ const onPhoneInput = (e: Event) => {
 const startEdit = () => {
   Object.assign(form, details.value)
   form.phone = formatPhone(details.value.phone)
+  Object.assign(flags, publicFlags.value)
   error.value = ''
   editing.value = true
 }
@@ -137,7 +166,7 @@ const onSubmit = async () => {
   saving.value = true
   error.value = ''
   try {
-    await saveDetails({ ...form })
+    await saveDetails({ ...form }, { ...flags })
     editing.value = false
   } catch {
     error.value = 'Не удалось сохранить профиль. Попробуйте ещё раз.'
@@ -166,6 +195,9 @@ onMounted(fetchDetails)
   grid-template-columns: repeat(2, 1fr);
   gap: 0 20px;
 }
+.field-wrap { margin-bottom: 18px; }
+.field-wrap .field { margin-bottom: 8px; }
+.pub { margin-bottom: 0; font-size: 13px; color: var(--text-2); }
 .form-actions {
   display: flex;
   justify-content: flex-end;
