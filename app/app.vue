@@ -5,6 +5,7 @@
       <NuxtPage />
     </main>
     <AppFooter v-if="route.path !== '/'" />
+    <CookieModal />
   </div>
 </template>
 

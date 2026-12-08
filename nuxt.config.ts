@@ -25,6 +25,9 @@ export default defineNuxtConfig({
       ]
     }
   },
+  runtimeConfig: {
+    deepseekApiKey: ''
+  },
   routeRules: {
     '/my': { prerender: false },
     '/collections/**': { prerender: false },

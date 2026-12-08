@@ -5,6 +5,7 @@
       Все коллекции
     </NuxtLink>
 
+    <div class="top-row">
     <div class="collection-header">
       <div class="media collection-image">
         <img v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" />
@@ -33,6 +34,19 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <aside v-if="isOwner && items.length" class="ai-block">
+      <AiLilLogo :size="28" />
+      <p class="ai-sub">
+        Инструмент, помогающий найти недостающий пазл для Вашей коллекции. Внимательно осматривает коллекцию и генерирует информацию о ней и недостающих предметах.
+      </p>
+      <button type="button" class="btn btn-primary ai-btn" :disabled="aiLoading" @click="generateAdvice">
+        {{ aiLoading ? 'Генерируем...' : aiAdvice ? 'Сгенерировать снова' : 'Сгенерировать' }}
+      </button>
+      <p v-if="aiError" class="ai-error">{{ aiError }}</p>
+      <div v-if="aiAdvice" class="ai-result">{{ aiAdvice }}</div>
+    </aside>
     </div>
 
     <div class="items-section">
@@ -228,6 +242,31 @@ const onDelete = async (id: string) => {
   await deleteItem(id, collection.value.id)
 }
 
+const aiLoading = ref(false)
+const aiAdvice = ref('')
+const aiError = ref('')
+
+const generateAdvice = async () => {
+  if (!collection.value || aiLoading.value) return
+  aiLoading.value = true
+  aiError.value = ''
+  try {
+    const res = await $fetch<{ advice: string }>('/api/ai-advice', {
+      method: 'POST',
+      body: {
+        collectionTitle: collection.value.title,
+        collectionDescription: collection.value.description,
+        items: items.value.map(i => ({ title: i.title, description: i.description }))
+      }
+    })
+    aiAdvice.value = res.advice
+  } catch (e: any) {
+    aiError.value = e?.data?.statusMessage || e?.statusMessage || 'Не удалось получить ответ ИИ'
+  } finally {
+    aiLoading.value = false
+  }
+}
+
 const formatDate = (ts: string) =>
   new Date(ts).toLocaleDateString('ru-RU', {
     day: 'numeric', month: 'long', year: 'numeric',
@@ -272,6 +311,40 @@ const formatDate = (ts: string) =>
 .date { font-size: 13px; color: var(--text-3); }
 .header-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
+.top-row {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.top-row .collection-header { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
+.ai-block {
+  flex: 0 0 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-height: 460px;
+  padding: 28px;
+  overflow-y: auto;
+  background: linear-gradient(160deg, #fff4ec 0%, var(--surface) 45%, var(--accent-soft) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+.ai-sub { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text-2); }
+.ai-btn { margin-top: auto; }
+.ai-result {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.ai-error { margin: 0; font-size: 14px; color: var(--danger); }
+
 .items-section .page-header { margin-bottom: 20px; }
 .items-section .section-title { margin-bottom: 0; }
 
@@ -279,5 +352,7 @@ const formatDate = (ts: string) =>
   .collection-header { grid-template-columns: 1fr; gap: 0; }
   .collection-image { min-height: 0; aspect-ratio: 16 / 10; }
   .collection-info { padding: 20px; }
+  .top-row { flex-direction: column; margin-bottom: 32px; }
+  .ai-block { flex-basis: auto; max-height: none; }
 }
 </style>

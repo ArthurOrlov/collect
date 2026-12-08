@@ -117,6 +117,15 @@
               <p class="kicker reveal" style="--d: 0ms">ИИ-помощник</p>
               <h2 class="reveal" style="--d: 80ms">Подскажет, чего не хватает до полной коллекции</h2>
 
+              <div class="ailil-card reveal" style="--d: 120ms">
+                <AiLilLogo :size="30" />
+                <p>
+                  Наша собственная технология, которая внимательно изучает вашу коллекцию и подсказывает,
+                  какой «пазл» в ней ещё не найден. Пополняйте полки осознанно, а не наугад.
+                </p>
+                <span class="ailil-free">Совершенно бесплатно</span>
+              </div>
+
               <ol class="steps">
                 <li v-for="(s, i) in steps" :key="s.title" class="step reveal" :style="{ '--d': 160 + i * 90 + 'ms' }">
                   <span class="step-no">{{ i + 1 }}</span>
@@ -574,6 +583,26 @@ h2 {
 
 .s-assistant { background: var(--bg); }
 .assistant { display: grid; gap: 48px; }
+.ailil-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 22px 0 8px;
+  padding: 20px 22px;
+  background: linear-gradient(135deg, #fff4ec, var(--accent-soft));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.ailil-card p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text-2); }
+.ailil-free {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--surface);
+  border-radius: var(--pill);
+}
 .slots-wrap { position: relative; }
 .slots-wrap::before {
   content: '';
@@ -903,8 +932,9 @@ h2 {
   .assistant-copy { display: contents; }
   .assistant .kicker { order: 1; }
   .assistant h2 { order: 2; margin-top: -6px; }
-  .slots-wrap { order: 3; }
-  .steps { order: 4; margin-top: 0; }
+  .ailil-card { order: 3; margin: 0; }
+  .slots-wrap { order: 4; }
+  .steps { order: 5; margin-top: 0; }
   .slots-wrap::before { display: none; }
   .slots { padding: 18px; }
   .slots h3 { margin: 6px 0 14px; font-size: 18px; }
