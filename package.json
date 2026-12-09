@@ -15,6 +15,7 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
-    "@nuxtjs/supabase": "^2.1.0"
+    "@nuxtjs/supabase": "^2.1.0",
+    "@types/node": "^26.6.11"
   }
 }

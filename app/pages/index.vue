@@ -124,6 +124,7 @@
                   какой «пазл» в ней ещё не найден. Пополняйте полки осознанно, а не наугад.
                 </p>
                 <span class="ailil-free">Совершенно бесплатно</span>
+                <small class="ailil-note">Ответы создаёт нейросеть, они носят справочный характер и могут быть неточными.</small>
               </div>
 
               <ol class="steps">
@@ -173,7 +174,36 @@
           </div>
         </section>
 
-        <section class="slide s-examples" :class="{ 'is-active': index === 5 }" data-slide="examples">
+        <section class="slide s-search" :class="{ 'is-active': index === 5 }" data-slide="search">
+          <div class="slide-inner search">
+            <div class="search-copy">
+              <p class="kicker reveal" style="--d: 0ms">Поиск</p>
+              <h2 class="reveal" style="--d: 80ms">Найдите то, что вам интересно, сами</h2>
+              <p class="text reveal" style="--d: 160ms">
+                Выберите тег — от общего к частному — и сразу увидите коллекции других гостей по этой теме.
+                Результаты обновляются мгновенно.
+              </p>
+              <NuxtLink to="/search" class="btn btn-orange reveal" style="--d: 260ms">
+                Перейти к поиску
+                <AppIcon name="arrow" />
+              </NuxtLink>
+            </div>
+
+            <div class="search-demo reveal" style="--d: 140ms" aria-hidden="true">
+              <div class="demo-tags">
+                <span v-for="(t, i) in demoTags" :key="t" class="demo-tag" :class="{ on: i === 1 }">{{ t }}</span>
+              </div>
+              <div class="demo-results">
+                <div v-for="r in demoResults" :key="r.title" class="demo-card">
+                  <strong>{{ r.title }}</strong>
+                  <span>{{ r.meta }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide s-examples" :class="{ 'is-active': index === 6 }" data-slide="examples">
           <div class="slide-inner examples-wrap">
             <div class="examples-head">
               <div>
@@ -202,7 +232,7 @@
           </div>
         </section>
 
-        <section class="slide s-news" :class="{ 'is-active': index === 6 }" data-slide="news">
+        <section class="slide s-news" :class="{ 'is-active': index === 7 }" data-slide="news">
           <div class="slide-inner news-wrap">
             <div class="news-head">
               <p class="kicker reveal" style="--d: 0ms">Новости</p>
@@ -214,7 +244,7 @@
           </div>
         </section>
 
-        <section class="slide s-start" :class="{ 'is-active': index === 7 }" data-slide="start">
+        <section class="slide s-start" :class="{ 'is-active': index === 8 }" data-slide="start">
           <div class="slide-inner start">
             <div class="start-main">
               <h2 class="reveal" style="--d: 0ms">Начните свою полку сегодня</h2>
@@ -236,6 +266,8 @@
                 <NuxtLink to="/news">Новости</NuxtLink>
                 <NuxtLink v-if="user" to="/my">Мои коллекции</NuxtLink>
                 <NuxtLink v-else to="/login">Войти</NuxtLink>
+                <NuxtLink to="/privacy">Конфиденциальность</NuxtLink>
+                <NuxtLink to="/terms">Соглашение</NuxtLink>
               </nav>
               <span class="foot-copy">© {{ year }} lil collect</span>
             </footer>
@@ -263,7 +295,14 @@ const user = useSupabaseUser()
 const { recommended, fetchRecommendedCollections } = useCollections()
 const { target } = useLandingNav()
 
-const names = ['top', 'about', 'features', 'assistant', 'share', 'examples', 'news', 'start']
+const names = ['top', 'about', 'features', 'assistant', 'share', 'search', 'examples', 'news', 'start']
+
+const demoTags = ['Все', 'Марки', 'Винил', 'Фарфор']
+const demoResults = [
+  { title: 'Марки СССР', meta: 'Михаил · 212 марок' },
+  { title: 'Космос, 1961', meta: 'Анна · 42 марки' },
+  { title: 'Почтовые блоки', meta: 'Ольга · 30 блоков' }
+]
 const index = ref(0)
 const deckMode = ref(false)
 const deckEl = ref<HTMLElement | null>(null)
@@ -603,6 +642,7 @@ h2 {
   background: var(--surface);
   border-radius: var(--pill);
 }
+.ailil-note { font-size: 11px; line-height: 1.5; color: var(--text-3); }
 .slots-wrap { position: relative; }
 .slots-wrap::before {
   content: '';
@@ -703,6 +743,35 @@ h2 {
   color: var(--deep);
 }
 .link-card-b .copy { background: var(--sun); color: var(--deep); }
+
+.s-search { background: var(--bg-soft); }
+.search { display: grid; gap: 48px; }
+.search-demo {
+  padding: 28px;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+.demo-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.demo-tag {
+  padding: 8px 16px;
+  background: var(--surface-muted);
+  border-radius: var(--pill);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.demo-tag.on { background: var(--accent); color: var(--deep); }
+.demo-results { display: grid; gap: 10px; }
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+}
+.demo-card strong { font-size: 15px; }
+.demo-card span { font-size: 12px; color: var(--text-2); }
 
 .s-examples { background: var(--bg); }
 .examples-wrap { display: flex; flex-direction: column; gap: 48px; }
@@ -847,6 +916,7 @@ h2 {
 
   .assistant { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
   .share { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
+  .search { grid-template-columns: 1fr 1fr; gap: 112px; align-items: center; }
   .link-card-b { margin-left: 48px; }
 
   .examples-wrap { justify-content: center; }
@@ -864,6 +934,7 @@ h2 {
   .features,
   .assistant,
   .share,
+  .search,
   .examples-wrap {
     display: flex;
     flex-direction: column;
@@ -933,14 +1004,10 @@ h2 {
   .assistant .kicker { order: 1; }
   .assistant h2 { order: 2; margin-top: -6px; }
   .ailil-card { order: 3; margin: 0; }
-  .slots-wrap { order: 4; }
+  .slots-wrap { display: none; }
   .steps { order: 5; margin-top: 0; }
-  .slots-wrap::before { display: none; }
-  .slots { padding: 18px; }
-  .slots h3 { margin: 6px 0 14px; font-size: 18px; }
-  .slots-grid { gap: 3px; }
-  .slots-meta { margin: 10px 0 0; }
-  .slots-next { display: none; }
+  .ailil-card { gap: 10px; padding: 16px 18px; }
+  .ailil-card p { font-size: 13px; line-height: 1.55; }
   .step {
     flex-direction: column;
     gap: 10px;
@@ -951,6 +1018,12 @@ h2 {
   .step-no { width: 28px; height: 28px; font-size: 12px; }
   .step h3 { font-size: 15px; }
   .step p { font-size: 13px; line-height: 1.6; }
+
+  .search-copy .btn { margin-top: 18px; }
+  .search-demo { padding: 16px; }
+  .demo-tags { margin-bottom: 12px; }
+  .demo-card { padding: 10px 14px; }
+  .demo-card:nth-child(n + 3) { display: none; }
 
   .link-card { padding: 20px; }
   .link-card strong { font-size: 17px; }

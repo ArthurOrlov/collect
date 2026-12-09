@@ -32,6 +32,9 @@
             <AppIcon name="edit" />
             Редактировать
           </button>
+          <button v-if="isOwner" type="button" class="btn btn-secondary btn-delete" @click="showDeleteConfirm = true">
+            Удалить
+          </button>
         </div>
       </div>
     </div>
@@ -44,6 +47,11 @@
       <button type="button" class="btn btn-primary ai-btn" :disabled="aiLoading" @click="generateAdvice">
         {{ aiLoading ? 'Генерируем...' : aiAdvice ? 'Сгенерировать снова' : 'Сгенерировать' }}
       </button>
+      <p class="ai-note">
+        Название, описание и список предметов коллекции передаются сервису DeepSeek для формирования ответа.
+        Ответ создан нейросетью, носит справочный характер и может быть неточным.
+        <NuxtLink to="/privacy">Подробнее</NuxtLink>
+      </p>
       <p v-if="aiError" class="ai-error">{{ aiError }}</p>
       <div v-if="aiAdvice" class="ai-result">{{ aiAdvice }}</div>
     </aside>
@@ -90,6 +98,15 @@
       @save="onSaveCollection"
     />
 
+    <ConfirmModal
+      v-if="showDeleteConfirm"
+      title="Удалить коллекцию?"
+      text="Коллекция и все её предметы будут удалены без возможности восстановления."
+      :busy="deleting"
+      @cancel="showDeleteConfirm = false"
+      @confirm="onDeleteCollection"
+    />
+
     <ShareModal
       v-if="showShare && shareUrl"
       :url="shareUrl"
@@ -117,7 +134,7 @@ import type { Collection } from '~/composables/useCollections'
 import type { Item } from '~/composables/useItems'
 
 const route = useRoute()
-const { collections, recommended, fetchCollections, fetchRecommendedCollections, fetchCollectionById, updateCollection } = useCollections()
+const { collections, recommended, fetchCollections, fetchRecommendedCollections, fetchCollectionById, updateCollection, deleteCollection } = useCollections()
 const { items, fetchItems, addItem, updateItem, deleteItem } = useItems()
 const { isPremium, fetchProfile } = useUserProfile()
 const user = useSupabaseUser()
@@ -127,6 +144,8 @@ const showLimitModal = ref(false)
 const showShare = ref(false)
 const showCollectionForm = ref(false)
 const savingCollection = ref(false)
+const showDeleteConfirm = ref(false)
+const deleting = ref(false)
 const itemToEdit = ref<Item | null>(null)
 
 const loaded = ref(false)
@@ -192,6 +211,18 @@ const onSaveCollection = async (data: {
     }
   } finally {
     savingCollection.value = false
+  }
+}
+
+const onDeleteCollection = async () => {
+  if (!collection.value || deleting.value) return
+  deleting.value = true
+  try {
+    const ok = await deleteCollection(collection.value.id)
+    if (ok) await navigateTo('/my')
+  } finally {
+    deleting.value = false
+    showDeleteConfirm.value = false
   }
 }
 
@@ -309,6 +340,7 @@ const formatDate = (ts: string) =>
 }
 .collection-info .tag-list { margin-bottom: 20px; }
 .date { font-size: 13px; color: var(--text-3); }
+.btn-delete { color: var(--danger); }
 .header-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
 .top-row {
@@ -319,7 +351,8 @@ const formatDate = (ts: string) =>
 }
 .top-row .collection-header { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
 .ai-block {
-  flex: 0 0 340px;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -343,6 +376,8 @@ const formatDate = (ts: string) =>
   background: var(--surface);
   border-radius: var(--radius);
 }
+.ai-note { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-3); }
+.ai-note a { color: var(--accent-ink); text-decoration: underline; }
 .ai-error { margin: 0; font-size: 14px; color: var(--danger); }
 
 .items-section .page-header { margin-bottom: 20px; }
@@ -353,6 +388,6 @@ const formatDate = (ts: string) =>
   .collection-image { min-height: 0; aspect-ratio: 16 / 10; }
   .collection-info { padding: 20px; }
   .top-row { flex-direction: column; margin-bottom: 32px; }
-  .ai-block { flex-basis: auto; max-height: none; }
+  .ai-block { flex: none; max-height: none; }
 }
 </style>

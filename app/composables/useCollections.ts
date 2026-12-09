@@ -107,14 +107,21 @@ export const useCollections = () => {
 
   const uploadImage = async (file: File): Promise<string | null> => {
     try {
+      const supabase = useSupabaseClient()
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) throw new Error('Нет активной сессии')
+
       const formData = new FormData()
       formData.append('file', file)
 
       const response = await $fetch<{ publicUrl: string }>('/api/upload', {
         method: 'POST',
         body: formData,
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
       })
-
       return response.publicUrl
     } catch (err: any) {
       console.error('Ошибка загрузки фото:', err.data?.statusMessage || err.message)
@@ -214,7 +221,33 @@ export const useCollections = () => {
     return updated as Collection
   }
 
+  const deleteCollection = async (id: string) => {
+    const { error: itemsError } = await supabase
+      .from('items')
+      .delete()
+      .eq('collection_id', id)
+
+    if (itemsError) {
+      console.error('Ошибка удаления предметов коллекции:', itemsError.message)
+      return false
+    }
+
+    const { error } = await supabase
+      .from('collections')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      console.error('Ошибка удаления коллекции:', error.message)
+      return false
+    }
+
+    collections.value = collections.value.filter(c => c.id !== id)
+    return true
+  }
+
   return {
+    deleteCollection,
     collections,
     recommended,
     fetchCollections,

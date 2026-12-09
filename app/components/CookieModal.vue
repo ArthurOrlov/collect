@@ -2,6 +2,7 @@
   <div v-if="visible" class="cookie-bar" role="dialog" aria-live="polite" aria-label="Использование cookie">
     <p class="cookie-text">
       Мы используем cookie для входа в аккаунт и работы сервиса. Продолжая, вы соглашаетесь с этим.
+      <NuxtLink to="/privacy">Подробнее</NuxtLink>
     </p>
     <button type="button" class="btn btn-primary cookie-btn" @click="accept">ОК</button>
   </div>
@@ -45,6 +46,7 @@ const accept = () => {
   line-height: 1.4;
   color: var(--text-2);
 }
+.cookie-text a { color: var(--accent-ink); text-decoration: underline; }
 .cookie-btn { flex-shrink: 0; padding: 8px 22px; }
 
 @media (max-width: 600px) {

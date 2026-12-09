@@ -10,6 +10,7 @@
         <a href="/" class="nav-link" @click.prevent="open('assistant')">ИИ-помощник</a>
         <a href="/" class="nav-link" @click.prevent="open('share')">Делиться</a>
         <a href="/" class="nav-link" @click.prevent="open('examples')">Примеры</a>
+        <NuxtLink to="/search" class="nav-link" active-class="active">Поиск</NuxtLink>
         <NuxtLink to="/news" class="nav-link" active-class="active">Новости</NuxtLink>
       </nav>
 

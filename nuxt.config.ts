@@ -26,7 +26,13 @@ export default defineNuxtConfig({
     }
   },
   runtimeConfig: {
-    deepseekApiKey: ''
+    deepseekApiKey: process.env.DEEPSEEK_API_KEY,
+    supabaseServiceKey: process.env.SUPABASE_SERVICE_KEY,
+    supabaseUrl: process.env.SUPABASE_URL,
+    public: {
+      operatorName: 'владелец сервиса lil collect',
+      operatorEmail: 'support@example.com'
+    }
   },
   routeRules: {
     '/my': { prerender: false },
@@ -37,7 +43,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/', '/login', '/u/*', '/collections/*', '/news', '/news/*'],
+      exclude: ['/', '/login', '/u/*', '/collections/*', '/news', '/news/*', '/search', '/privacy', '/terms', '/reset-password'],
     }
   }
 })
