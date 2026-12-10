@@ -23,7 +23,7 @@
 
         <div v-if="imagePreview" class="preview">
           <img :src="imagePreview" alt="Предпросмотр" />
-          <button type="button" class="preview-remove" aria-label="Убрать фото" @click="removeImage">✕</button>
+          <button type="button" class="preview-remove" aria-label="Убрать фото" @click="handleRemoveImage">✕</button>
         </div>
 
         <div class="modal-actions">
@@ -46,38 +46,41 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  save: [data: { title: string; description: string; imageFile: File | null }]
+  save: [data: { title: string; description: string; imageFile: File | null; removeImage: boolean }]
 }>()
 
 const title = ref(props.itemToEdit?.title || '')
 const description = ref(props.itemToEdit?.description || '')
 const imageFile = ref<File | null>(null)
 const imagePreview = ref<string | null>(props.itemToEdit?.image_url || null)
+const removeImageFlag = ref(false)
+const isSaving = ref(false)
 
 const onFile = (e: Event) => {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   imageFile.value = file
+  removeImageFlag.value = false
   const reader = new FileReader()
   reader.onload = () => { imagePreview.value = reader.result as string }
   reader.readAsDataURL(file)
 }
 
-const removeImage = () => {
+const handleRemoveImage = () => {
   imageFile.value = null
   imagePreview.value = null
+  removeImageFlag.value = true
 }
 
-const isSaving = ref(false)
-
-const onSubmit = async () => {
+const onSubmit = () => {
   if (!title.value.trim() || isSaving.value) return
   isSaving.value = true
 
   emit('save', {
-    title: title.value.trim(),
-    description: description.value.trim(),
+    title: title.value,
+    description: description.value,
     imageFile: imageFile.value,
+    removeImage: removeImageFlag.value
   })
 }
 </script>

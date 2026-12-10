@@ -57,10 +57,12 @@ export const useItems = () => {
     return inserted
   }
 
-  const updateItem = async (id: string, collectionId: string, data: { title: string; description: string; imageFile: File | null, currentImageUrl: string | null }) => {
+  const updateItem = async (id: string, collectionId: string, data: { title: string; description: string; imageFile: File | null, currentImageUrl: string | null, removeImage?: boolean }) => {
     let imageUrl = data.currentImageUrl
 
-    if (data.imageFile) {
+    if (data.removeImage) {
+      imageUrl = null
+    } else if (data.imageFile) {
       const newImageUrl = await uploadImage(data.imageFile)
       if (!newImageUrl) return null
       imageUrl = newImageUrl
