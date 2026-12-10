@@ -27,12 +27,18 @@ export const useItems = () => {
 
   const uploadImage = async (file: File): Promise<string | null> => {
     try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('Нет активной сессии')
+
       const formData = new FormData()
       formData.append('file', file)
 
       const response = await $fetch<{ publicUrl: string }>('/api/upload', {
         method: 'POST',
         body: formData,
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
       })
 
       return response.publicUrl

@@ -23,22 +23,34 @@ export default defineEventHandler(async (event) => {
 
   const supabase = createClient(
     config.supabaseUrl as string,
-    config.supabaseServiceKey as string,
-    {
-      global: {
-        headers: {
-          Authorization: authHeader
-        }
-      }
-    }
+    config.supabaseServiceKey as string
   )
 
-  const { error } = await supabase.storage
-    .from('collection-images')
-    .upload(fileName, filePart.data, {
-      contentType: filePart.type,
-      upsert: false,
-    })
+  const token = authHeader.replace(/^Bearer\s+/i, '')
+  let userId: string | null = null
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(token)
+    if (!userError) userId = userData.user?.id ?? null
+    else if (userError.status && userError.status >= 500) throw userError
+  } catch (e: any) {
+    throw createError({ statusCode: 502, statusMessage: `Auth: ${e.message} ${e.cause?.code || e.cause?.message || ''}` })
+  }
+  if (!userId) {
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  }
+
+  let error: { message: string } | null = null
+  try {
+    const result = await supabase.storage
+      .from('collection-images')
+      .upload(fileName, filePart.data, {
+        contentType: filePart.type,
+        upsert: false,
+      })
+    error = result.error
+  } catch (e: any) {
+    error = { message: `${e.message} ${e.cause?.code || e.cause?.message || ''}` }
+  }
 
   if (error) {
     console.error('Ошибка Supabase Storage:', error)

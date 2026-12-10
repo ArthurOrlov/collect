@@ -30,8 +30,8 @@ export default defineNuxtConfig({
     supabaseServiceKey: process.env.SUPABASE_SERVICE_KEY,
     supabaseUrl: process.env.SUPABASE_URL,
     public: {
-      operatorName: 'владелец сервиса lil collect',
-      operatorEmail: 'support@example.com'
+      operatorName: 'сервис lil collect',
+      operatorEmail: 'support@lil-colect.com'
     }
   },
   routeRules: {

@@ -2,8 +2,8 @@
   <svg class="waves" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <radialGradient id="hw-sun" cx="1200" cy="150" r="560" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#fbd9a8" stop-opacity=".42" />
-        <stop offset=".5" stop-color="#f6b98c" stop-opacity=".1" />
+        <stop offset="0" stop-color="#fffaf2" stop-opacity=".4" />
+        <stop offset=".5" stop-color="#fff3e3" stop-opacity=".08" />
         <stop offset="1" stop-color="#f6b98c" stop-opacity="0" />
       </radialGradient>
       <linearGradient id="hw-mint" x1="0" y1="0" x2="0" y2="1">
@@ -46,9 +46,11 @@ const build = (len: number, y: number, amp: number) => {
 }
 
 const specs = [
-  { len: 2400, y: 560, amp: 54, grad: 'hw-mint', stroke: 'rgba(213,239,223,.6)', width: 1.1, speed: 70, bob: 14, bobDelay: 0, reverse: false },
-  { len: 1900, y: 630, amp: -46, grad: 'hw-peach', stroke: 'rgba(246,185,140,.75)', width: 1.2, speed: 58, bob: 16, bobDelay: -5, reverse: true },
-  { len: 2800, y: 690, amp: 40, grad: 'hw-cream', stroke: 'rgba(255,253,249,.4)', width: 1, speed: 84, bob: 18, bobDelay: -9, reverse: false }
+  { len: 3200, y: 440, amp: 90, grad: 'hw-cream', stroke: 'rgba(255,253,249,.2)', width: 0.8, speed: 62, bob: 14, bobDelay: 0, reverse: false },
+  { len: 2600, y: 540, amp: -100, grad: 'hw-mint', stroke: 'rgba(213,239,223,.4)', width: 0.9, speed: 26, bob: 12, bobDelay: -4, reverse: true },
+  { len: 3600, y: 630, amp: 110, grad: 'hw-peach', stroke: 'rgba(246,185,140,.4)', width: 1, speed: 44, bob: 16, bobDelay: -8, reverse: false },
+  { len: 2200, y: 690, amp: -80, grad: 'hw-cream', stroke: 'rgba(255,253,249,.28)', width: 0.9, speed: 20, bob: 10, bobDelay: -2, reverse: true },
+  { len: 3000, y: 745, amp: 70, grad: 'hw-mint', stroke: 'rgba(213,239,223,.45)', width: 1, speed: 54, bob: 13, bobDelay: -6, reverse: false }
 ]
 
 const layers = specs.map(s => ({ ...s, ...build(s.len, s.y, s.amp) }))
@@ -61,7 +63,7 @@ const layers = specs.map(s => ({ ...s, ...build(s.len, s.y, s.amp) }))
   height: 100%;
 }
 .bob {
-  animation: bob ease-in-out infinite alternate;
+  animation: bob cubic-bezier(.45, 0, .55, 1) infinite alternate;
 }
 .flow {
   animation: flow linear infinite;
@@ -73,8 +75,8 @@ const layers = specs.map(s => ({ ...s, ...build(s.len, s.y, s.amp) }))
   to { transform: translateX(var(--shift)); }
 }
 @keyframes bob {
-  from { transform: translateY(-20px); }
-  to { transform: translateY(22px); }
+  from { transform: translateY(-14px); }
+  to { transform: translateY(16px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,11 +21,14 @@
                 чего не хватает до полного комплекта и какую похожую коллекцию вы можете собрать.
               </p>
               <div class="hero-actions reveal" style="--d: 260ms">
-                <NuxtLink :to="startLink" class="btn btn-orange btn-lg">
-                  Создать первую коллекцию
-                  <AppIcon name="arrow" />
+                <NuxtLink :to="startLink" class="cta">
+                  <span class="cta-label">Создать первую коллекцию</span>
+                  <span class="cta-arrow"><AppIcon name="arrow" /></span>
                 </NuxtLink>
-                <button type="button" class="link-light" @click="jump('examples')">Смотреть примеры</button>
+                <button type="button" class="ghost-pill" @click="jump('examples')">
+                  <span class="ghost-dot"></span>
+                  Смотреть примеры
+                </button>
               </div>
             </div>
           </div>
@@ -120,8 +123,8 @@
               <div class="ailil-card reveal" style="--d: 120ms">
                 <AiLilLogo :size="30" />
                 <p>
-                  Наша собственная технология, которая внимательно изучает вашу коллекцию и подсказывает,
-                  какой «пазл» в ней ещё не найден. Пополняйте полки осознанно, а не наугад.
+                  Ваш помощник, который внимательно изучит вашу коллекцию и подскажет,
+                  какой «пазл» в ней ещё не найден.
                 </p>
                 <span class="ailil-free">Совершенно бесплатно</span>
                 <small class="ailil-note">Ответы создаёт нейросеть, они носят справочный характер и могут быть неточными.</small>
@@ -249,10 +252,12 @@
             <div class="start-main">
               <h2 class="reveal" style="--d: 0ms">Начните свою полку сегодня</h2>
               <p class="reveal" style="--d: 100ms">Первая коллекция занимает пару минут: название, теги и пара фотографий.</p>
-              <NuxtLink :to="startLink" class="btn btn-orange btn-lg reveal" style="--d: 200ms">
-                Создать первую коллекцию
-                <AppIcon name="arrow" />
-              </NuxtLink>
+              <div class="reveal" style="--d: 200ms">
+                <NuxtLink :to="startLink" class="cta">
+                  <span class="cta-label">Создать первую коллекцию</span>
+                  <span class="cta-arrow"><AppIcon name="arrow" /></span>
+                </NuxtLink>
+              </div>
             </div>
 
             <footer class="start-foot">
@@ -528,7 +533,7 @@ h2 {
 
 .s-hero {
   background:
-    radial-gradient(70% 80% at 88% 8%, rgba(246, 185, 140, 0.55) 0%, rgba(246, 185, 140, 0) 65%),
+    radial-gradient(70% 80% at 88% 8%, rgba(255, 252, 247, 0.42) 0%, rgba(255, 252, 247, 0) 65%),
     linear-gradient(160deg, #2c6254 0%, #3f8571 52%, #6fb59c 100%);
 }
 .hero-copy {
@@ -551,8 +556,8 @@ h2 {
 .brand { color: var(--mint); white-space: nowrap; }
 .hero-row { display: grid; gap: 32px; }
 .lead {
-  max-width: 340px;
-  font-size: 14px;
+  max-width: 540px;
+  font-size: 17px;
   line-height: 1.85;
   color: rgba(255, 255, 255, 0.7);
 }
@@ -562,19 +567,88 @@ h2 {
   align-items: center;
   gap: 28px;
 }
-.link-light {
-  padding: 0 0 4px;
-  border: 0;
-  background:
-    linear-gradient(var(--orange), var(--orange)) left bottom / 0 2px no-repeat,
-    linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)) left bottom / 100% 2px no-repeat;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: #fff;
-  transition: background-size .4s cubic-bezier(.7, 0, .2, 1), color .3s;
+.cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 8px 8px 34px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--orange);
+  color: var(--deep);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  isolation: isolate;
+  box-shadow: 0 10px 30px rgba(246, 185, 140, 0.35);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s;
 }
-.link-light:hover { color: var(--orange); background-size: 100% 2px, 100% 2px; }
-.link-light:active { opacity: .7; }
+.cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #fff;
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform .5s cubic-bezier(.7, 0, .2, 1);
+}
+.cta-label { position: relative; padding: 14px 0; }
+.cta-arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--deep);
+  color: #fff;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), background .3s;
+}
+.cta-arrow .icon { width: 18px; height: 18px; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.cta:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(246, 185, 140, 0.55); }
+.cta:hover::before { transform: none; }
+.cta:hover .cta-arrow .icon { transform: translateX(3px); }
+.cta:active { transform: translateY(0) scale(.97); transition-duration: .1s; }
+
+.ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
+  color: #fff;
+  transition: background .35s, border-color .35s, transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.ghost-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.ghost-dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid var(--mint);
+  animation: ghost-ping 2.2s ease-out infinite;
+}
+@keyframes ghost-ping {
+  from { transform: scale(.4); opacity: .9; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.ghost-pill:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
+.ghost-pill:active { transform: scale(.97); }
 
 .hero-waves {
   position: absolute;
@@ -899,10 +973,8 @@ h2 {
   .hero-copy { gap: 36px; padding: var(--header-h) 32px 9vh; }
   .hero-copy h1 { font-size: clamp(44px, 5.8vw, 84px); }
   .hero-row {
-    grid-template-columns: 340px 1fr;
-    align-items: center;
-    gap: 64px;
-    margin-top: 28px;
+    gap: 40px;
+    margin-top: 20px;
   }
   .scroll-hint { left: max(32px, calc((100vw - 1440px) / 2 + 32px)); }
 
@@ -951,11 +1023,14 @@ h2 {
   .hero-copy { gap: 20px; padding: var(--header-h) 20px 64px; }
   .hero-copy h1 { font-size: clamp(28px, 8.6vw, 60px); }
   .hero-row { gap: 22px; margin-top: 4px; }
-  .lead { max-width: 480px; font-size: 13px; line-height: 1.7; }
+  .lead { max-width: 480px; font-size: 14.5px; line-height: 1.7; }
   .hero-actions { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .hero-actions .btn { width: 100%; max-width: 360px; }
+  .hero-actions .cta { width: 100%; max-width: 360px; justify-content: space-between; }
   .scroll-hint { left: 20px; bottom: 22px; }
 
+  .ghost-pill { height: 52px; padding: 0 22px; font-size: 13px; }
+  .cta { font-size: 13.5px; padding-left: 24px; }
+  .cta-arrow { width: 42px; height: 42px; }
   .btn-lg { height: auto; min-height: 50px; padding: 12px 20px; font-size: 13px; white-space: normal; text-align: left; }
 
   .about-art { gap: 12px; }
