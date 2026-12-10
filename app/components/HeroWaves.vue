@@ -46,11 +46,11 @@ const build = (len: number, y: number, amp: number) => {
 }
 
 const specs = [
-  { len: 3200, y: 440, amp: 90, grad: 'hw-cream', stroke: 'rgba(255,253,249,.2)', width: 0.8, speed: 62, bob: 14, bobDelay: 0, reverse: false },
-  { len: 2600, y: 540, amp: -100, grad: 'hw-mint', stroke: 'rgba(213,239,223,.4)', width: 0.9, speed: 26, bob: 12, bobDelay: -4, reverse: true },
-  { len: 3600, y: 630, amp: 110, grad: 'hw-peach', stroke: 'rgba(246,185,140,.4)', width: 1, speed: 44, bob: 16, bobDelay: -8, reverse: false },
-  { len: 2200, y: 690, amp: -80, grad: 'hw-cream', stroke: 'rgba(255,253,249,.28)', width: 0.9, speed: 20, bob: 10, bobDelay: -2, reverse: true },
-  { len: 3000, y: 745, amp: 70, grad: 'hw-mint', stroke: 'rgba(213,239,223,.45)', width: 1, speed: 54, bob: 13, bobDelay: -6, reverse: false }
+  { len: 3200, y: 520, amp: 90, grad: 'hw-cream', stroke: 'rgba(255,253,249,.12)', width: 0.8, speed: 62, bob: 14, bobDelay: 0, reverse: false },
+  { len: 2600, y: 600, amp: -100, grad: 'hw-mint', stroke: 'rgba(213,239,223,.24)', width: 0.9, speed: 26, bob: 12, bobDelay: -4, reverse: true },
+  { len: 3600, y: 680, amp: 110, grad: 'hw-peach', stroke: 'rgba(246,185,140,.24)', width: 1, speed: 44, bob: 16, bobDelay: -8, reverse: false },
+  { len: 2200, y: 730, amp: -80, grad: 'hw-cream', stroke: 'rgba(255,253,249,.17)', width: 0.9, speed: 20, bob: 10, bobDelay: -2, reverse: true },
+  { len: 3000, y: 775, amp: 70, grad: 'hw-mint', stroke: 'rgba(213,239,223,.27)', width: 1, speed: 54, bob: 13, bobDelay: -6, reverse: false }
 ]
 
 const layers = specs.map(s => ({ ...s, ...build(s.len, s.y, s.amp) }))

@@ -105,29 +105,7 @@ export const useCollections = () => {
     return data || []
   }
 
-  const uploadImage = async (file: File): Promise<string | null> => {
-    try {
-      const supabase = useSupabaseClient()
-      const { data: { session } } = await supabase.auth.getSession()
-      
-      if (!session) throw new Error('Нет активной сессии')
-
-      const formData = new FormData()
-      formData.append('file', file)
-
-      const response = await $fetch<{ publicUrl: string }>('/api/upload', {
-        method: 'POST',
-        body: formData,
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      })
-      return response.publicUrl
-    } catch (err: any) {
-      console.error('Ошибка загрузки фото:', err.data?.statusMessage || err.message)
-      return null
-    }
-  }
+  const { uploadImage } = useImageUpload()
 
   let isSubmitting = false
 

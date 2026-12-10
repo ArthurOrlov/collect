@@ -26,10 +26,13 @@ export default defineNuxtConfig({
     }
   },
   runtimeConfig: {
-    deepseekApiKey: process.env.DEEPSEEK_API_KEY,
-    supabaseServiceKey: process.env.SUPABASE_SERVICE_KEY,
-    supabaseUrl: process.env.SUPABASE_URL,
+    deepseekApiKey: '',
+    supabaseServiceKey: '',
+    supabaseUrl: '',
     public: {
+      maxUploadKb: 20,
+      cloudinaryCloud: '',
+      cloudinaryPreset: '',
       operatorName: 'сервис lil collect',
       operatorEmail: 'support@lil-colect.com'
     }
@@ -40,6 +43,9 @@ export default defineNuxtConfig({
     '/profile': { prerender: false }
   },
   supabase: {
+    url: process.env.NUXT_SUPABASE_URL,
+    key: process.env.NUXT_SUPABASE_KEY,
+    serviceKey: process.env.NUXT_SUPABASE_SERVICE_KEY,
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
