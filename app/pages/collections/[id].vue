@@ -388,6 +388,7 @@ const formatDate = (ts: string) =>
   .collection-image { min-height: 0; aspect-ratio: 16 / 10; }
   .collection-info { padding: 20px; }
   .top-row { flex-direction: column; margin-bottom: 32px; }
+  .top-row .collection-header { flex: none; margin-bottom: 0; }
   .ai-block { flex: none; max-height: none; }
 }
 </style>
