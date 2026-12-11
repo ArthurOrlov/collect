@@ -1,7 +1,7 @@
 <template>
   <NuxtLink :to="`/news/${item.id}`" class="card">
     <div class="media card-image">
-      <img v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
+      <NuxtImg v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
       <ImagePlaceholder v-else />
     </div>
 

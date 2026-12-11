@@ -1,7 +1,7 @@
 <template>
   <div class="item-card">
     <div class="media item-image" :class="{ zoomable: item.image_url }" @click="openImage">
-      <img v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
+      <NuxtImg v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
       <ImagePlaceholder v-else />
     </div>
 

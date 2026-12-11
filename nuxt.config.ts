@@ -1,7 +1,10 @@
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
-  modules: ['@nuxtjs/supabase'],
+  modules: [
+    '@nuxtjs/supabase',
+    '@nuxt/image'
+  ],
   css: ['~/assets/css/main.css'],
   app: {
     head: {
@@ -50,6 +53,11 @@ export default defineNuxtConfig({
       login: '/login',
       callback: '/confirm',
       exclude: ['/', '/login', '/u/*', '/collections/*', '/news', '/news/*', '/search', '/privacy', '/terms', '/reset-password'],
+    }
+  },
+  image: {
+    supabase: {
+      baseURL: 'https://fbehjpmlmbjybscnpglm.supabase.co/storage/v1/render/image/public/collection-images'
     }
   }
 })

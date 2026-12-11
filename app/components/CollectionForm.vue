@@ -37,7 +37,7 @@
         </label>
 
         <div v-if="imagePreview" class="preview">
-          <img :src="imagePreview" alt="Предпросмотр" />
+          <NuxtImg :src="imagePreview" alt="Предпросмотр" />
           <button type="button" class="preview-remove" aria-label="Убрать фото" @click="removeImage">✕</button>
         </div>
 

@@ -1,6 +1,6 @@
 <template>
   <div class="overlay" @click="$emit('close')" @keydown.esc="$emit('close')">
-    <img :src="imageUrl" alt="Фото" class="full-image" @click.stop />
+    <NuxtImg :src="imageUrl" alt="Фото" class="full-image" @click.stop />
     <button type="button" class="close-btn" aria-label="Закрыть" @click="$emit('close')">✕</button>
   </div>
 </template>

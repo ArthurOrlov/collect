@@ -14,7 +14,7 @@
       <p v-if="article.excerpt" class="lead">{{ article.excerpt }}</p>
 
       <div v-if="article.image_url" class="media cover">
-        <img :src="article.image_url" :alt="article.title" />
+        <NuxtImg :src="article.image_url" :alt="article.title" />
       </div>
 
       <div v-if="article.content" class="body">{{ article.content }}</div>

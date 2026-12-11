@@ -8,7 +8,7 @@
     <div class="top-row">
     <div class="collection-header">
       <div class="media collection-image">
-        <img v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" />
+        <NuxtImg v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" />
         <ImagePlaceholder v-else />
       </div>
       <div class="collection-info">
