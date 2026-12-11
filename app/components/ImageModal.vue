@@ -1,13 +1,22 @@
 <template>
   <div class="overlay" @click="$emit('close')" @keydown.esc="$emit('close')">
-    <NuxtImg :src="imageUrl" alt="Фото" class="full-image" @click.stop />
+    <img
+      :src="finalUrl"
+      alt="Фото"
+      class="full-image"
+      @click.stop
+    />
     <button type="button" class="close-btn" aria-label="Закрыть" @click="$emit('close')">✕</button>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{ imageUrl: string }>()
+const props = defineProps<{ imageUrl: string }>()
 defineEmits<{ close: [] }>()
+
+const finalUrl = computed(() => {
+  return props.imageUrl.replace('/object/public/', '/render/image/public/') + '?width=1920&quality=100'
+})
 </script>
 
 <style scoped>

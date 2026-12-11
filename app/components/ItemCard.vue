@@ -1,13 +1,9 @@
 <template>
   <div class="item-card">
     <div class="media item-image" :class="{ zoomable: item.image_url }" @click="openImage">
-      <NuxtImg
+       <img
         v-if="item.image_url"
-        provider="supabase"
-        :src="item.image_url.split('/collection-images/')[1]"
-        :width="400"
-        :height="400"
-        :modifiers="{ resize: 'cover', quality: 80 }"
+        :src="item.image_url.replace('/object/public/', '/render/image/public/') + '?width=800&quality=90'"
         :alt="item.title"
         loading="lazy"
       />

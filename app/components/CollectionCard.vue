@@ -1,14 +1,9 @@
 <template>
   <NuxtLink :to="`/collections/${collection.id}`" class="card">
     <div class="media card-image">
-      <NuxtImg
+      <img
         v-if="collection.image_url"
-        provider="supabase"
-        :src="collection.image_url.split('/collection-images/')[1]"
-        :width="400"
-        :height="400"
-        :modifiers="{ resize: 'cover', quality: 80 }"
-        format="webp"
+        :src="collection.image_url.replace('/object/public/', '/render/image/public/') + '?width=800&quality=90'"
         :alt="collection.title"
         loading="lazy"
       />
