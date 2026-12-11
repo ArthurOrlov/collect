@@ -1,3 +1,5 @@
+import { normalizeHeicFile } from 'heic-normalize'
+
 const SIDES = [1600, 1200, 900, 700, 550, 420, 340, 280]
 const QUALITIES = [0.85, 0.7, 0.55, 0.4]
 
@@ -58,15 +60,23 @@ const uploadToCloudinary = async (file: File, cloud: string, preset: string): Pr
 export const useImageUpload = () => {
   const supabase = useSupabaseClient() as any
   const config = useRuntimeConfig().public
-  const maxKb = Number(config.maxUploadKb) || 300
+  const maxKb = Number(config.maxUploadKb) || 2048
   const cloud = String(config.cloudinaryCloud || '')
   const preset = String(config.cloudinaryPreset || '')
   const useCloudinary = !!(cloud && preset)
 
   const uploadImage = async (original: File): Promise<string | null> => {
+    let safeFile = original
+
+    try {
+      safeFile = await normalizeHeicFile(original)
+    } catch (err) {
+      console.warn('HEIC конвертация не удалась, грузим как есть')
+    }
+
     if (useCloudinary) {
       try {
-        const file = await compressImage(original, CLOUDINARY_MAX_BYTES)
+        const file = await compressImage(safeFile, CLOUDINARY_MAX_BYTES)
         return await uploadToCloudinary(file, cloud, preset)
       } catch (err: any) {
         console.error('Ошибка загрузки фото:', err?.message)
@@ -74,7 +84,7 @@ export const useImageUpload = () => {
       }
     }
 
-    const file = await compressImage(original, maxKb * 1024)
+    const file = await compressImage(safeFile, maxKb * 1024)
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
     const fileName = `${crypto.randomUUID()}.${ext}`
 
