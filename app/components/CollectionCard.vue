@@ -1,7 +1,17 @@
 <template>
   <NuxtLink :to="`/collections/${collection.id}`" class="card">
     <div class="media card-image">
-      <NuxtImg v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" loading="lazy" />
+      <NuxtImg
+        v-if="collection.image_url"
+        provider="supabase"
+        :src="collection.image_url.split('/collection-images/')[1]"
+        :width="400"
+        :height="400"
+        :modifiers="{ resize: 'cover', quality: 80 }"
+        format="webp"
+        :alt="collection.title"
+        loading="lazy"
+      />
       <ImagePlaceholder v-else />
     </div>
 

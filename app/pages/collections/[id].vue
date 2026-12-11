@@ -8,7 +8,8 @@
     <div class="top-row">
     <div class="collection-header">
       <div class="media collection-image">
-        <NuxtImg v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" />
+        <NuxtImg v-if="collection.image_url" provider="supabase" :src="collection.image_url.split('/collection-images/')[1]" :width="1200"
+  :modifiers="{ resize: 'contain', quality: 85 }" :alt="collection.title" />
         <ImagePlaceholder v-else />
       </div>
       <div class="collection-info">

@@ -14,7 +14,8 @@
       <p v-if="article.excerpt" class="lead">{{ article.excerpt }}</p>
 
       <div v-if="article.image_url" class="media cover">
-        <NuxtImg :src="article.image_url" :alt="article.title" />
+        <NuxtImg v-if="article.image_url" provider="supabase" :src="article.image_url.split('/collection-images/')[1]" :width="1200"
+  :modifiers="{ resize: 'contain', quality: 85 }" :alt="article.title" />
       </div>
 
       <div v-if="article.content" class="body">{{ article.content }}</div>

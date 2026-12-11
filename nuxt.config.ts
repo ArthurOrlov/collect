@@ -33,7 +33,6 @@ export default defineNuxtConfig({
     supabaseServiceKey: '',
     supabaseUrl: '',
     public: {
-      maxUploadKb: 20,
       cloudinaryCloud: '',
       cloudinaryPreset: '',
       operatorName: 'сервис lil collect',
