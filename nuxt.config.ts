@@ -25,6 +25,18 @@ export default defineNuxtConfig({
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap'
         }
+      ],
+      script: [
+        {
+          innerHTML: `(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115098474', 'ym');ym(115098474, 'init', {ssr:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});`,
+          type: 'text/javascript',
+          tagPosition: 'head'
+        }
+      ],
+      noscript: [
+        {
+          innerHTML: '<div><img src="https://mc.yandex.ru/watch/115098474" style="position:absolute; left:-9999px;" alt="" /></div>'
+        }
       ]
     }
   },
@@ -42,12 +54,11 @@ export default defineNuxtConfig({
   routeRules: {
     '/my': { prerender: false },
     '/collections/**': { prerender: false },
-    '/profile': { prerender: false }
+    '/profile': { prerender: false },
+    '/u/**': { prerender: false },
+    '/news/**': { prerender: false }
   },
   supabase: {
-    url: process.env.NUXT_SUPABASE_URL,
-    key: process.env.NUXT_SUPABASE_KEY,
-    serviceKey: process.env.NUXT_SUPABASE_SERVICE_KEY,
     redirectOptions: {
       login: '/login',
       callback: '/confirm',

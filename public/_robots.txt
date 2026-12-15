@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /my
+Disallow: /profile
+Disallow: /login
+Disallow: /reset-password
+Sitemap: https://lil-collect.ru/sitemap.xml

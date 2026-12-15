@@ -175,7 +175,15 @@ const isOwner = computed(() => {
   return !!id && !!collection.value && collection.value.user_id === id
 })
 
-useHead(() => ({ title: collection.value ? `${collection.value.title} — lil collect` : 'Коллекция — lil collect' }))
+useSeoMeta({
+  title: () => collection.value ? `${collection.value.title} — lil collect` : 'Коллекция — lil collect',
+  description: () => collection.value?.description || 'Коллекция на lil collect',
+  ogTitle: () => collection.value?.title,
+  ogDescription: () => collection.value?.description,
+  ogImage: () => collection.value?.image_url || 'https://lil-collect.ru/og-default.png',
+  ogType: 'website',
+  twitterCard: 'summary_large_image'
+})
 
 onMounted(async () => {
   await fetchProfile()

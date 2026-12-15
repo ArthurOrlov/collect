@@ -12,7 +12,7 @@
         <NuxtLink to="/my" class="btn btn-primary btn-block">Перейти в кабинет</NuxtLink>
       </template>
 
-      <template v-else-if="user">
+      <template v-else-if="isRecovery || user">
         <p class="subtitle">Придумайте новый пароль для входа</p>
         <form @submit.prevent="handleSubmit">
           <label class="field">
@@ -54,9 +54,35 @@ const loading = ref(false)
 const done = ref(false)
 const waiting = ref(true)
 const errorMsg = ref('')
+const isRecovery = ref(false)
+
+let subscription: any = null
 
 onMounted(() => {
-  setTimeout(() => { waiting.value = false }, 3000)
+  const { data } = supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      isRecovery.value = true
+      waiting.value = false
+    }
+  })
+  subscription = data.subscription
+
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      isRecovery.value = true
+      waiting.value = false
+    }
+  })
+
+  setTimeout(() => {
+    if (!isRecovery.value && !user.value) {
+      waiting.value = false
+    }
+  }, 3000)
+})
+
+onUnmounted(() => {
+  if (subscription) subscription.unsubscribe()
 })
 
 const handleSubmit = async () => {
