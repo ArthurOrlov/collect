@@ -1,0 +1,7 @@
+{
+  "$schema": "https://layero.ru/schema/layero-v2.json",
+  "runtime": "node_web",
+  "buildCommand": "npm run build",
+  "startCommand": "node .output/server/index.mjs",
+  "port": 3000
+}

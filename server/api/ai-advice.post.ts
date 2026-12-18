@@ -63,7 +63,8 @@ export default defineEventHandler(async (event) => {
         'Content-Type': 'application/json'
       },
       body: {
-        model: 'deepseek-chat',
+        model: 'deepseek-flash',
+        thinking: { type: 'disabled' },
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
