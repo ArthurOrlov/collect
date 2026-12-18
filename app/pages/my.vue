@@ -8,15 +8,20 @@
         <p class="page-sub">Всё, что вы собираете, в одном месте</p>
       </div>
 
-      <div class="page-actions">
-        <button type="button" class="btn btn-secondary" @click="showShare = true">
-          <AppIcon name="share" />
-          Поделиться профилем
-        </button>
-        <button type="button" class="btn btn-primary" @click="handleAddClick">
-          <AppIcon name="plus" />
-          Добавить коллекцию
-        </button>
+      <div class="profile-head-actions">
+        <div class="beta-alert">
+          На момент бета-тестирования максимальное количество коллекций ограничено тремя штуками.
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn-secondary" @click="showShare = true">
+            <AppIcon name="share" />
+            Поделиться профилем
+          </button>
+          <button type="button" class="btn btn-primary" @click="handleAddClick">
+            <AppIcon name="plus" />
+            Добавить коллекцию
+          </button>
+        </div>
       </div>
     </div>
 
@@ -189,6 +194,29 @@ const onSave = async (data: {
   margin-top: 6px;
   font-size: 14px;
   color: var(--text-2);
+}
+.profile-head-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.beta-alert {
+  max-width: 280px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a33a2a;
+  background: rgba(255, 235, 230, 0.75);
+  border: 1px solid rgba(200, 80, 60, 0.35);
+  border-radius: var(--radius);
+  text-align: right;
 }
 .recommended,
 .news {
