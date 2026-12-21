@@ -29,12 +29,12 @@
 </template>
 
 <script setup lang="ts">
-const user = useSupabaseUser()
-const supabase = useSupabaseClient()
+const user = useLayeroUser()
+const auth = useLayeroAuth()
 const { open } = useLandingNav()
 
 const logout = async () => {
-  await supabase.auth.signOut()
+  await auth('logout')
   navigateTo('/')
 }
 </script>

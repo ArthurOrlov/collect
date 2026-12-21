@@ -8,8 +8,7 @@
     <div class="top-row">
     <div class="collection-header">
       <div class="media collection-image">
-        <NuxtImg v-if="collection.image_url" provider="supabase" :src="collection.image_url.split('/collection-images/')[1]" :width="1200"
-  :modifiers="{ resize: 'contain', quality: 85 }" :alt="collection.title" />
+        <img v-if="collection.image_url" :src="collection.image_url" :alt="collection.title" />
         <ImagePlaceholder v-else />
       </div>
       <div class="collection-info">
@@ -138,7 +137,7 @@ const route = useRoute()
 const { collections, recommended, fetchCollections, fetchRecommendedCollections, fetchCollectionById, updateCollection, deleteCollection } = useCollections()
 const { items, fetchItems, addItem, updateItem, deleteItem } = useItems()
 const { isPremium, fetchProfile } = useUserProfile()
-const user = useSupabaseUser()
+const user = useLayeroUser()
 const collection = ref<Collection | null>(null)
 const showForm = ref(false)
 const showLimitModal = ref(false)
@@ -171,7 +170,7 @@ const collectionTags = computed(() =>
 )
 
 const isOwner = computed(() => {
-  const id = (user.value as any)?.sub ?? (user.value as any)?.id
+  const id = user.value?.id
   return !!id && !!collection.value && collection.value.user_id === id
 })
 

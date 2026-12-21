@@ -62,8 +62,8 @@ import type { Collection } from '~/composables/useCollections'
 import type { ProfileDetails } from '~/composables/useUserProfile'
 
 const route = useRoute()
-const user = useSupabaseUser()
-const supabase = useSupabaseClient() as any
+const user = useLayeroUser()
+const db = useLayeroData()
 const { fetchPublicCollectionsByUser } = useCollections()
 
 const profileId = computed(() => String(route.params.id ?? ''))
@@ -82,7 +82,7 @@ const websiteHref = computed(() => {
 const showShare = ref(false)
 
 const isOwner = computed(() => {
-  const id = (user.value as any)?.sub ?? (user.value as any)?.id
+  const id = user.value?.id
   return !!id && id === profileId.value
 })
 
@@ -104,7 +104,7 @@ useHead(() => ({ title: `${details.value.name || `Коллекционер #${sh
 onMounted(async () => {
   const [list, publicDetails] = await Promise.all([
     fetchPublicCollectionsByUser(profileId.value),
-    fetchPublicProfile(supabase, profileId.value)
+    fetchPublicProfile(db, profileId.value)
   ])
   collections.value = list
   details.value = publicDetails

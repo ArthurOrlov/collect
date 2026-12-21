@@ -12,7 +12,13 @@ export const PROFILE_FIELDS: ProfileField[] = ['name', 'phone', 'email', 'websit
 
 export type PublicFlags = Record<ProfileField, boolean>
 
-const emptyFlags = (): PublicFlags => ({ name: false, phone: false, email: false, website: false, about: false })
+const emptyFlags = (): PublicFlags => ({
+  name: false,
+  phone: false,
+  email: false,
+  website: false,
+  about: false
+})
 
 const normalizeFlags = (raw: string[] | null | undefined): PublicFlags => {
   const flags = emptyFlags()
@@ -22,10 +28,17 @@ const normalizeFlags = (raw: string[] | null | undefined): PublicFlags => {
   return flags
 }
 
-const flagsToList = (flags: PublicFlags): string[] => PROFILE_FIELDS.filter(k => flags[k])
+const flagsToList = (flags: PublicFlags): string[] => PROFILE_FIELDS.filter((k) => flags[k])
 
-export const fetchPublicProfile = async (supabase: any, id: string): Promise<ProfileDetails> => {
-  const { data, error } = await supabase.rpc('get_public_profile', { uid: id })
+export const fetchPublicProfile = async (
+  db: ReturnType<typeof useLayeroData>,
+  id: string
+): Promise<ProfileDetails> => {
+  const { data, error } = await db<ProfileDetails>('rpc/get_public_profile', {
+    method: 'POST',
+    body: { uid: id },
+    single: true
+  })
   if (error) {
     console.error('Ошибка загрузки публичного профиля:', error)
     return emptyDetails()
@@ -35,7 +48,9 @@ export const fetchPublicProfile = async (supabase: any, id: string): Promise<Pro
 
 const emptyDetails = (): ProfileDetails => ({ name: '', phone: '', email: '', website: '', about: '' })
 
-const normalizeDetails = (raw: Partial<Record<keyof ProfileDetails, string | null>> | null): ProfileDetails => {
+const normalizeDetails = (
+  raw: Partial<Record<keyof ProfileDetails, string | null>> | null
+): ProfileDetails => {
   const base = emptyDetails()
   for (const key of Object.keys(base) as (keyof ProfileDetails)[]) {
     base[key] = (raw?.[key] ?? '').trim()
@@ -44,14 +59,14 @@ const normalizeDetails = (raw: Partial<Record<keyof ProfileDetails, string | nul
 }
 
 export const useUserProfile = () => {
-  const supabase = useSupabaseClient() as any
-  const user = useSupabaseUser()
+  const db = useLayeroData()
+  const user = useLayeroUser()
 
   const profile = useState<{ role: string } | null>('user_profile', () => null)
   const loadedFor = useState<string | null>('user_profile_for', () => null)
   const loading = useState('user_profile_loading', () => false)
 
-  const userId = computed<string | null>(() => (user.value as any)?.sub ?? (user.value as any)?.id ?? null)
+  const userId = computed<string | null>(() => user.value?.id ?? null)
 
   let inflight: Promise<void> | null = null
 
@@ -63,11 +78,10 @@ export const useUserProfile = () => {
 
     loading.value = true
     inflight = (async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', id)
-        .maybeSingle()
+      const { data, error } = await db<{ role: string }>('profiles', {
+        single: true,
+        query: { id: 'eq.' + id, select: 'role' }
+      })
 
       if (error) {
         console.error('Ошибка загрузки профиля:', error)
@@ -83,14 +97,18 @@ export const useUserProfile = () => {
     return inflight
   }
 
-  watch(userId, (id) => {
-    if (id) {
-      fetchProfile()
-    } else {
-      profile.value = null
-      loadedFor.value = null
-    }
-  }, { immediate: true })
+  watch(
+    userId,
+    (id) => {
+      if (id) {
+        fetchProfile()
+      } else {
+        profile.value = null
+        loadedFor.value = null
+      }
+    },
+    { immediate: true }
+  )
 
   const isPremium = computed(() => profile.value?.role === 'premium')
 
@@ -101,11 +119,10 @@ export const useUserProfile = () => {
   const fetchDetails = async () => {
     const id = userId.value
     if (!id) return
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('name, phone, email, website, about, public_fields')
-      .eq('id', id)
-      .maybeSingle()
+    const { data, error } = await db<ProfileDetails & { public_fields: string[] }>('profiles', {
+      single: true,
+      query: { id: 'eq.' + id, select: 'name,phone,email,website,about,public_fields' }
+    })
 
     if (error) {
       console.error('Ошибка загрузки данных профиля:', error)
@@ -120,10 +137,11 @@ export const useUserProfile = () => {
     const id = userId.value
     if (!id) return
     const clean = normalizeDetails(value)
-    const { error } = await supabase
-      .from('profiles')
-      .update({ ...clean, public_fields: flagsToList(flags) })
-      .eq('id', id)
+    const { error } = await db<ProfileDetails & { public_fields: string[] }>('profiles', {
+      method: 'PATCH',
+      body: { ...clean, public_fields: flagsToList(flags) },
+      query: { id: 'eq.' + id }
+    })
 
     if (error) {
       console.error('Ошибка сохранения профиля:', error)

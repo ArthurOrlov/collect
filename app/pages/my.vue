@@ -86,7 +86,7 @@ useHead({ title: 'Мои коллекции — lil collect' })
 
 const route = useRoute()
 const router = useRouter()
-const user = useSupabaseUser()
+const user = useLayeroUser()
 const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
 const { isPremium, fetchProfile } = useUserProfile()
 
@@ -100,7 +100,7 @@ const MAX_SLIDES = 20
 const selectedPath = ref<string[]>([])
 const slides = ref<Collection[]>([])
 
-const userId = computed<string | null>(() => (user.value as any)?.sub ?? (user.value as any)?.id ?? null)
+const userId = computed<string | null>(() => user.value?.id ?? null)
 
 const profileUrl = computed(() =>
   import.meta.client && userId.value ? `${window.location.origin}/u/${userId.value}` : ''

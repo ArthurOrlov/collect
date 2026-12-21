@@ -15,7 +15,6 @@
   "dependencies": {
     "@nuxt/image": "^2.2.1",
     "@nuxtjs/seo": "^6.2.0",
-    "@nuxtjs/supabase": "^2.1.0",
     "heic-normalize": "^1.0.0",
     "nuxt": "^4.7.1",
     "vue": "^3.5.44",

@@ -34,13 +34,23 @@
           </span>
         </label>
 
-        <p v-if="errorMsg" class="form-error">{{ errorMsg }}</p>
+        <p v-if="errorMsg" role="alert" class="form-error">{{ errorMsg }}</p>
         <p v-if="infoMsg" class="form-info">{{ infoMsg }}</p>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="loading">
           {{ loading ? 'Загрузка...' : forgot ? 'Отправить ссылку' : (isLogin ? 'Войти' : 'Зарегистрироваться') }}
         </button>
       </form>
+
+      <div v-if="!forgot && (providers?.yandex || providers?.vkid)" class="providers">
+        <span class="divider">или</span>
+        <button v-if="providers.yandex" type="button" class="btn yandex" :disabled="loading" @click="startOAuth('yandex')">
+          <span aria-hidden="true">Я</span>Войти через Яндекс ID
+        </button>
+        <button v-if="providers.vkid" type="button" class="btn vk" :disabled="loading" @click="startOAuth('vkid')">
+          <span aria-hidden="true">VK</span>Войти через VK ID
+        </button>
+      </div>
 
       <p v-if="forgot" class="toggle-mode">
         <a href="#" @click.prevent="closeForgot">Вернуться ко входу</a>
@@ -56,15 +66,17 @@
 </template>
 
 <script setup lang="ts">
-const supabase = useSupabaseClient()
-const user = useSupabaseUser()
+const auth = useLayeroAuth()
+const user = useLayeroUser()
 const route = useRoute()
+const config = useRuntimeConfig()
+const { data: providers } = await useFetch('/api/providers')
 
 useHead({ title: 'Вход — lil collect' })
 
 const redirectTo = computed(() => {
   const next = route.query.next
-  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/my'
+  return typeof next === 'string' && /^\/(?![\/\\])/.test(next) ? next : '/my'
 })
 
 watchEffect(() => {
@@ -78,9 +90,30 @@ const email = ref('')
 const password = ref('')
 const consent = ref(false)
 const loading = ref(false)
-const errorMsg = ref('')
+const errorMsg = ref(route.query.expired ? 'Ссылка недействительна или устарела.'
+  : route.query.oauth === 'cancelled' ? 'Вход отменён.'
+  : route.query.oauth ? 'Не удалось завершить вход. Попробуйте ещё раз или войдите по почте.' : '')
 const infoMsg = ref('')
 const forgot = ref(false)
+
+const startOAuth = (provider: 'yandex' | 'vkid') => {
+  if (!isLogin.value && !consent.value) {
+    errorMsg.value = 'Для регистрации необходимо принять соглашение'
+    return
+  }
+  try {
+    const flow = crypto.randomUUID()
+    const callback = new URL('/auth/callback', location.origin)
+    callback.searchParams.set('flow', flow)
+    const url = new URL(config.public.layeroUrl.replace(/\/$/, '') + '/auth/v1/authorize')
+    url.searchParams.set('provider', provider)
+    url.searchParams.set('redirect_to', callback.href)
+    sessionStorage.setItem('lc_oauth', JSON.stringify({ flow, next: redirectTo.value, time: Date.now() }))
+    location.assign(url.href)
+  } catch {
+    errorMsg.value = 'Не удалось начать вход. Проверьте настройки браузера или войдите по почте.'
+  }
+}
 
 const openForgot = () => {
   forgot.value = true
@@ -95,10 +128,7 @@ const closeForgot = () => {
 }
 
 const sendReset = async () => {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.value, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  })
-  if (error) throw error
+  await auth('recover', { email: email.value })
   infoMsg.value = 'Если такая почта зарегистрирована, мы отправили на неё письмо со ссылкой для восстановления пароля.'
 }
 
@@ -124,19 +154,8 @@ const handleSubmit = async () => {
   errorMsg.value = ''
 
   try {
-    if (isLogin.value) {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.value,
-        password: password.value,
-      })
-      if (error) throw error
-    } else {
-      const { error } = await supabase.auth.signUp({
-        email: email.value,
-        password: password.value,
-      })
-      if (error) throw error
-    }
+    const session = await auth(isLogin.value ? 'login' : 'register', { email: email.value, password: password.value })
+    if (!session) infoMsg.value = 'Для подтверждения регистрации перейдите по ссылке из письма.'
   } catch (error: any) {
     errorMsg.value = error.message || 'Произошла ошибка'
   } finally {
@@ -177,6 +196,14 @@ h1 { font-size: 28px; margin-bottom: 6px; }
 .forgot-row a { color: var(--accent-ink); text-decoration: none; }
 .forgot-row a:hover { text-decoration: underline; }
 .form-info { margin-bottom: 16px; font-size: 13px; line-height: 1.5; color: var(--accent-ink); }
+.providers { display: grid; gap: 10px; }
+.providers .btn { padding: 0 12px; color: white; font-weight: 600; letter-spacing: normal; }
+.providers .btn span { font: bold 15px Arial, sans-serif; }
+.providers .yandex { background: #171717; }
+.providers .yandex span { background: #fc3f1d; border-radius: 50%; width: 22px; line-height: 22px; }
+.providers .vk { background: #0675ee; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; color: var(--text-2); font-size: 13px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border, #ddd); }
 .consent { align-items: flex-start; margin-bottom: 16px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .consent input { margin-top: 3px; }
 .consent a { color: var(--accent-ink); text-decoration: underline; }

@@ -58,7 +58,6 @@ const uploadToCloudinary = async (file: File, cloud: string, preset: string): Pr
 }
 
 export const useImageUpload = () => {
-  const supabase = useSupabaseClient() as any
   const config = useRuntimeConfig().public
   const maxKb = Number(config.maxUploadKb) || 2048
   const cloud = String(config.cloudinaryCloud || '')
@@ -88,24 +87,16 @@ export const useImageUpload = () => {
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
     const fileName = `${crypto.randomUUID()}.${ext}`
 
-    const timeout = new Promise<{ error: { message: string } }>((resolve) =>
-      setTimeout(() => resolve({ error: { message: 'Превышено время ожидания загрузки' } }), 20000)
-    )
-
-    const { error } = await Promise.race([
-      supabase.storage
-        .from('collection-images')
-        .upload(fileName, file, { contentType: file.type, upsert: false }),
-      timeout
-    ])
-
-    if (error) {
-      console.error('Ошибка загрузки фото:', error.message)
+    try {
+      await $fetch('/api/data/storage/v1/object/collection-images/' + fileName, {
+        method: 'POST', body: file, timeout: 20000,
+        headers: { 'x-lil-collect': '1', 'Content-Type': file.type }
+      })
+      return config.layeroUrl.replace(/\/$/, '') + '/storage/v1/object/public/collection-images/' + fileName
+    } catch (error) {
+      console.error(error)
       return null
     }
-
-    const { data } = supabase.storage.from('collection-images').getPublicUrl(fileName)
-    return data.publicUrl
   }
 
   return { uploadImage }

@@ -10,12 +10,12 @@ export interface Collection {
 }
 
 export const useCollections = () => {
-  const supabase = useSupabaseClient() as any
-  const user = useSupabaseUser()
+  const db = useLayeroData()
+  const user = useLayeroUser()
   const collections = ref<Collection[]>([])
   const recommended = ref<Collection[]>([])
 
-  const getUserId = (): string | null => (user.value as any)?.sub ?? (user.value as any)?.id ?? null
+  const getUserId = (): string | null => user.value?.id ?? null
 
   const fetchCollections = async () => {
     const userId = getUserId()
@@ -24,11 +24,9 @@ export const useCollections = () => {
       return
     }
 
-    const { data, error } = await supabase
-      .from('collections')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
+    const { data, error } = await db<Collection[]>('collections', {
+      query: { user_id: 'eq.' + userId, order: 'created_at.desc' }
+    })
 
     if (error) {
       console.error('Ошибка загрузки:', error.message)
@@ -40,16 +38,14 @@ export const useCollections = () => {
   const fetchRecommendedCollections = async (limit = 200) => {
     const userId = getUserId()
 
-    let query = supabase
-      .from('collections')
-      .select('*')
-      .eq('is_public', true)
-      .order('created_at', { ascending: false })
-      .limit(limit)
-
-    if (userId) query = query.neq('user_id', userId)
-
-    const { data, error } = await query
+    const { data, error } = await db<Collection[]>('collections', {
+      query: {
+        is_public: 'eq.true',
+        user_id: userId ? 'neq.' + userId : undefined,
+        order: 'created_at.desc',
+        limit
+      }
+    })
 
     if (error) {
       console.error('Ошибка загрузки рекомендуемых коллекций:', error.message)
@@ -59,12 +55,9 @@ export const useCollections = () => {
   }
 
   const fetchPublicCollectionsByUser = async (userId: string): Promise<Collection[]> => {
-    const { data, error } = await supabase
-      .from('collections')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_public', true)
-      .order('created_at', { ascending: false })
+    const { data, error } = await db<Collection[]>('collections', {
+      query: { user_id: 'eq.' + userId, is_public: 'eq.true', order: 'created_at.desc' }
+    })
 
     if (error) {
       console.error('Ошибка загрузки публичных коллекций:', error.message)
@@ -74,11 +67,7 @@ export const useCollections = () => {
   }
 
   const fetchCollectionById = async (id: string): Promise<Collection | null> => {
-    const { data, error } = await supabase
-      .from('collections')
-      .select('*')
-      .eq('id', id)
-      .single()
+    const { data, error } = await db<Collection>('collections', { single: true, query: { id: 'eq.' + id } })
 
     if (error) {
       console.error('Ошибка загрузки коллекции:', error.message)
@@ -89,14 +78,15 @@ export const useCollections = () => {
 
   const fetchSimilarPublicCollections = async (tags: string[], currentId: string): Promise<Collection[]> => {
     if (!tags || tags.length === 0) return []
-    
-    const { data, error } = await supabase
-      .from('collections')
-      .select('*')
-      .eq('is_public', true)
-      .neq('id', currentId)
-      .overlaps('tags', tags)
-      .limit(4)
+
+    const { data, error } = await db<Collection[]>('collections', {
+      query: {
+        is_public: 'eq.true',
+        id: 'neq.' + currentId,
+        tags: 'ov.{' + tags.map((tag) => JSON.stringify(tag)).join(',') + '}',
+        limit: 4
+      }
+    })
 
     if (error) {
       console.error('Ошибка поиска похожих коллекций:', error.message)
@@ -109,12 +99,12 @@ export const useCollections = () => {
 
   let isSubmitting = false
 
-  const addCollection = async (data: { 
-    title: string; 
-    description: string; 
-    imageFile: File | null; 
-    isPublic: boolean; 
-    tags: string[] 
+  const addCollection = async (data: {
+    title: string
+    description: string
+    imageFile: File | null
+    isPublic: boolean
+    tags: string[]
   }) => {
     if (isSubmitting) return null
     isSubmitting = true
@@ -133,9 +123,9 @@ export const useCollections = () => {
         return null
       }
 
-      const { data: inserted, error } = await supabase
-        .from('collections')
-        .insert([
+      const { data: inserted, error } = await db<Collection>('collections', {
+        method: 'POST',
+        body: [
           {
             user_id: userId,
             title: data.title,
@@ -143,10 +133,10 @@ export const useCollections = () => {
             image_url: imageUrl,
             is_public: data.isPublic,
             tags: data.tags
-          },
-        ] as any)
-        .select()
-        .single()
+          }
+        ],
+        single: true
+      })
 
       if (error) {
         console.error('Ошибка вставки:', error.message)
@@ -160,15 +150,18 @@ export const useCollections = () => {
     }
   }
 
-  const updateCollection = async (id: string, data: {
-    title: string
-    description: string
-    imageFile: File | null
-    removeImage: boolean
-    currentImageUrl: string | null
-    isPublic: boolean
-    tags: string[]
-  }) => {
+  const updateCollection = async (
+    id: string,
+    data: {
+      title: string
+      description: string
+      imageFile: File | null
+      removeImage: boolean
+      currentImageUrl: string | null
+      isPublic: boolean
+      tags: string[]
+    }
+  ) => {
     let imageUrl = data.removeImage ? null : data.currentImageUrl
 
     if (data.imageFile) {
@@ -177,18 +170,18 @@ export const useCollections = () => {
       imageUrl = uploaded
     }
 
-    const { data: updated, error } = await supabase
-      .from('collections')
-      .update({
+    const { data: updated, error } = await db<Collection>('collections', {
+      method: 'PATCH',
+      body: {
         title: data.title,
         description: data.description,
         image_url: imageUrl,
         is_public: data.isPublic,
         tags: data.tags
-      } as any)
-      .eq('id', id)
-      .select()
-      .single()
+      },
+      single: true,
+      query: { id: 'eq.' + id }
+    })
 
     if (error) {
       console.error('Ошибка обновления коллекции:', error.message)
@@ -200,27 +193,24 @@ export const useCollections = () => {
   }
 
   const deleteCollection = async (id: string) => {
-    const { error: itemsError } = await supabase
-      .from('items')
-      .delete()
-      .eq('collection_id', id)
+    const { error: itemsError } = await db<void>('items', {
+      method: 'DELETE',
+      query: { collection_id: 'eq.' + id }
+    })
 
     if (itemsError) {
       console.error('Ошибка удаления предметов коллекции:', itemsError.message)
       return false
     }
 
-    const { error } = await supabase
-      .from('collections')
-      .delete()
-      .eq('id', id)
+    const { error } = await db<Collection>('collections', { method: 'DELETE', query: { id: 'eq.' + id } })
 
     if (error) {
       console.error('Ошибка удаления коллекции:', error.message)
       return false
     }
 
-    collections.value = collections.value.filter(c => c.id !== id)
+    collections.value = collections.value.filter((c) => c.id !== id)
     return true
   }
 
@@ -234,6 +224,6 @@ export const useCollections = () => {
     fetchCollectionById,
     fetchSimilarPublicCollections,
     addCollection,
-    updateCollection,
+    updateCollection
   }
 }

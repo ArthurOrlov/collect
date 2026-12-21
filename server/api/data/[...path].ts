@@ -1,0 +1,34 @@
+export default defineEventHandler(async (event) => {
+  const path = getRouterParam(event, 'path') || ''
+  const upload = /^storage\/v1\/object\/collection-images\/[\da-f-]{36}\.[a-z0-9]+$/.test(path)
+  const rpc = path === 'rest/v1/rpc/get_public_profile'
+  const table = /^rest\/v1\/(collections|items|news|profiles)$/.test(path)
+  const method = event.method
+  if (!(upload || rpc || table)) throw createError({ statusCode: 404 })
+  if (!(table ? ['GET', 'POST', 'PATCH', 'DELETE'] : ['POST']).includes(method))
+    throw createError({ statusCode: 405 })
+  if (method !== 'GET' && getHeader(event, 'x-lil-collect') !== '1') throw createError({ statusCode: 403 })
+  setResponseHeader(event, 'Cache-Control', 'private, no-store')
+  const token = await layeroToken(event)
+  if (!token && method !== 'GET' && !rpc) throw createError({ statusCode: 401 })
+  const headers = new Headers()
+  if (upload) headers.set('Content-Type', getHeader(event, 'content-type') || 'application/octet-stream')
+  const prefer = getHeader(event, 'prefer')
+  if (prefer === 'count=exact' || prefer === 'return=representation') headers.set('Prefer', prefer)
+  const response = await layeroApi(event, token).raw(path, {
+    method,
+    headers,
+    query: getQuery(event),
+    body:
+      method === 'POST' || method === 'PATCH'
+        ? upload
+          ? await readRawBody(event, false)
+          : await readBody(event)
+        : undefined,
+    ignoreResponseError: true
+  })
+  const range = response.headers.get('content-range')
+  if (range) setResponseHeader(event, 'Content-Range', range)
+  setResponseStatus(event, response.status)
+  return response._data
+})

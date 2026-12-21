@@ -11,15 +11,12 @@ export interface NewsItem {
 export const NEWS_PAGE_SIZE = 10
 
 export const useNews = () => {
-  const supabase = useSupabaseClient() as any
+  const db = useLayeroData()
 
   const fetchLatestNews = async (limit = NEWS_PAGE_SIZE): Promise<NewsItem[]> => {
-    const { data, error } = await supabase
-      .from('news')
-      .select('*')
-      .eq('published', true)
-      .order('created_at', { ascending: false })
-      .limit(limit)
+    const { data, error } = await db<NewsItem[]>('news', {
+      query: { published: 'eq.true', order: 'created_at.desc', limit }
+    })
 
     if (error) {
       console.error('Ошибка загрузки новостей:', error.message)
@@ -28,16 +25,16 @@ export const useNews = () => {
     return data || []
   }
 
-  const fetchNewsPage = async (page: number, pageSize = NEWS_PAGE_SIZE): Promise<{ items: NewsItem[]; total: number }> => {
+  const fetchNewsPage = async (
+    page: number,
+    pageSize = NEWS_PAGE_SIZE
+  ): Promise<{ items: NewsItem[]; total: number }> => {
     const from = (page - 1) * pageSize
-    const to = from + pageSize - 1
 
-    const { data, count, error } = await supabase
-      .from('news')
-      .select('*', { count: 'exact' })
-      .eq('published', true)
-      .order('created_at', { ascending: false })
-      .range(from, to)
+    const { data, count, error } = await db<NewsItem[]>('news', {
+      count: true,
+      query: { published: 'eq.true', order: 'created_at.desc', offset: from, limit: pageSize }
+    })
 
     if (error) {
       console.error('Ошибка загрузки новостей:', error.message)
@@ -47,12 +44,10 @@ export const useNews = () => {
   }
 
   const fetchNewsById = async (id: string): Promise<NewsItem | null> => {
-    const { data, error } = await supabase
-      .from('news')
-      .select('*')
-      .eq('id', id)
-      .eq('published', true)
-      .maybeSingle()
+    const { data, error } = await db<NewsItem>('news', {
+      single: true,
+      query: { id: 'eq.' + id, published: 'eq.true' }
+    })
 
     if (error) {
       console.error('Ошибка загрузки новости:', error.message)

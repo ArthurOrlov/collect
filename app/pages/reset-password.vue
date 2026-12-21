@@ -12,7 +12,7 @@
         <NuxtLink to="/my" class="btn btn-primary btn-block">Перейти в кабинет</NuxtLink>
       </template>
 
-      <template v-else-if="isRecovery || user">
+      <template v-else-if="user">
         <p class="subtitle">Придумайте новый пароль для входа</p>
         <form @submit.prevent="handleSubmit">
           <label class="field">
@@ -43,8 +43,8 @@
 </template>
 
 <script setup lang="ts">
-const supabase = useSupabaseClient()
-const user = useSupabaseUser()
+const auth = useLayeroAuth()
+const user = useLayeroUser()
 
 useHead({ title: 'Новый пароль — lil collect' })
 
@@ -52,38 +52,9 @@ const password = ref('')
 const repeat = ref('')
 const loading = ref(false)
 const done = ref(false)
-const waiting = ref(true)
 const errorMsg = ref('')
-const isRecovery = ref(false)
-
-let subscription: any = null
-
-onMounted(() => {
-  const { data } = supabase.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      isRecovery.value = true
-      waiting.value = false
-    }
-  })
-  subscription = data.subscription
-
-  supabase.auth.getSession().then(({ data: { session } }) => {
-    if (session) {
-      isRecovery.value = true
-      waiting.value = false
-    }
-  })
-
-  setTimeout(() => {
-    if (!isRecovery.value && !user.value) {
-      waiting.value = false
-    }
-  }, 3000)
-})
-
-onUnmounted(() => {
-  if (subscription) subscription.unsubscribe()
-})
+const waiting = ref(true)
+onMounted(() => setTimeout(() => { waiting.value = false }, 3000))
 
 const handleSubmit = async () => {
   if (password.value !== repeat.value) {
@@ -93,8 +64,7 @@ const handleSubmit = async () => {
   loading.value = true
   errorMsg.value = ''
   try {
-    const { error } = await supabase.auth.updateUser({ password: password.value })
-    if (error) throw error
+    await auth('password', { password: password.value })
     done.value = true
   } catch (error: any) {
     errorMsg.value = error.message || 'Не удалось изменить пароль'

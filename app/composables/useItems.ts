@@ -8,15 +8,13 @@ export interface Item {
 }
 
 export const useItems = () => {
-  const supabase = useSupabaseClient() as any
+  const db = useLayeroData()
   const items = ref<Item[]>([])
 
   const fetchItems = async (collectionId: string) => {
-    const { data, error } = await supabase
-      .from('items')
-      .select('*')
-      .eq('collection_id', collectionId)
-      .order('created_at', { ascending: false })
+    const { data, error } = await db<Item[]>('items', {
+      query: { collection_id: 'eq.' + collectionId, order: 'created_at.desc' }
+    })
 
     if (error) {
       console.error('Ошибка загрузки предметов:', error.message)
@@ -27,7 +25,10 @@ export const useItems = () => {
 
   const { uploadImage } = useImageUpload()
 
-  const addItem = async (collectionId: string, data: { title: string; description: string; imageFile: File | null }) => {
+  const addItem = async (
+    collectionId: string,
+    data: { title: string; description: string; imageFile: File | null }
+  ) => {
     let imageUrl = null
 
     if (data.imageFile) {
@@ -35,18 +36,18 @@ export const useItems = () => {
       if (!imageUrl) return null
     }
 
-    const { data: inserted, error } = await supabase
-      .from('items')
-      .insert([
+    const { data: inserted, error } = await db<Item>('items', {
+      method: 'POST',
+      body: [
         {
           collection_id: collectionId,
           title: data.title,
           description: data.description,
-          image_url: imageUrl,
-        },
-      ] as any)
-      .select()
-      .single()
+          image_url: imageUrl
+        }
+      ],
+      single: true
+    })
 
     if (error) {
       console.error('Ошибка вставки предмета:', error.message)
@@ -57,7 +58,17 @@ export const useItems = () => {
     return inserted
   }
 
-  const updateItem = async (id: string, collectionId: string, data: { title: string; description: string; imageFile: File | null, currentImageUrl: string | null, removeImage?: boolean }) => {
+  const updateItem = async (
+    id: string,
+    collectionId: string,
+    data: {
+      title: string
+      description: string
+      imageFile: File | null
+      currentImageUrl: string | null
+      removeImage?: boolean
+    }
+  ) => {
     let imageUrl = data.currentImageUrl
 
     if (data.removeImage) {
@@ -68,14 +79,15 @@ export const useItems = () => {
       imageUrl = newImageUrl
     }
 
-    const { error } = await supabase
-      .from('items')
-      .update({
+    const { error } = await db<Item>('items', {
+      method: 'PATCH',
+      body: {
         title: data.title,
         description: data.description,
-        image_url: imageUrl,
-      } as any)
-      .eq('id', id)
+        image_url: imageUrl
+      },
+      query: { id: 'eq.' + id }
+    })
 
     if (error) {
       console.error('Ошибка обновления предмета:', error.message)
@@ -87,10 +99,7 @@ export const useItems = () => {
   }
 
   const deleteItem = async (id: string, collectionId: string) => {
-    const { error } = await supabase
-      .from('items')
-      .delete()
-      .eq('id', id)
+    const { error } = await db<Item>('items', { method: 'DELETE', query: { id: 'eq.' + id } })
 
     if (error) {
       console.error('Ошибка удаления предмета:', error.message)
@@ -106,6 +115,6 @@ export const useItems = () => {
     fetchItems,
     addItem,
     updateItem,
-    deleteItem,
+    deleteItem
   }
 }

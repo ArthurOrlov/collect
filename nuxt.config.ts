@@ -2,7 +2,6 @@ export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
   modules: [
-    '@nuxtjs/supabase',
     '@nuxt/image'
   ],
   css: ['~/assets/css/main.css'],
@@ -42,9 +41,10 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     deepseekApiKey: '',
-    supabaseServiceKey: '',
-    supabaseUrl: '',
+    serviceLayeroKey: '',
     public: {
+      layeroUrl: process.env.VITE_LAYERO_DATA_URL || process.env.NEXT_PUBLIC_LAYERO_DATA_URL || '',
+      layeroKey: process.env.VITE_LAYERO_DATA_KEY || process.env.NEXT_PUBLIC_LAYERO_DATA_KEY || '',
       cloudinaryCloud: '',
       cloudinaryPreset: '',
       operatorName: 'сервис lil collect',
@@ -57,17 +57,5 @@ export default defineNuxtConfig({
     '/profile': { prerender: false },
     '/u/**': { prerender: false },
     '/news/**': { prerender: false }
-  },
-  supabase: {
-    redirectOptions: {
-      login: '/login',
-      callback: '/confirm',
-      exclude: ['/', '/login', '/u/*', '/collections/*', '/news', '/news/*', '/search', '/privacy', '/terms', '/reset-password'],
-    }
-  },
-  image: {
-    supabase: {
-      baseURL: 'https://fbehjpmlmbjybscnpglm.supabase.co/storage/v1/render/image/public/collection-images'
-    }
   }
 })

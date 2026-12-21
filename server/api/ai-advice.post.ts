@@ -1,5 +1,3 @@
-import { serverSupabaseUser } from '#supabase/server'
-
 interface AdviceItem {
   title?: unknown
   description?: unknown
@@ -11,7 +9,7 @@ const clean = (value: unknown, max: number) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 
 export default defineEventHandler(async (event) => {
-  const user = await serverSupabaseUser(event)
+  const user = await layeroUser(event, await layeroToken(event))
   if (!user) {
     throw createError({ statusCode: 401, statusMessage: 'Войдите, чтобы воспользоваться ИИ' })
   }

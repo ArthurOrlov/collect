@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-const user = useSupabaseUser()
+const user = useLayeroUser()
 const { open } = useLandingNav()
 const year = new Date().getFullYear()
 </script>
