@@ -1,20 +1,20 @@
 import { normalizeHeicFile } from 'heic-normalize'
 
-const SIDES = [1600, 1200, 900, 700, 550, 420, 340, 280]
-const QUALITIES = [0.85, 0.7, 0.55, 0.4]
+const SIDES = [1600, 1280, 1024, 800]
+const QUALITIES = [0.86, 0.76, 0.66]
 
 const compressImage = async (file: File, targetBytes: number): Promise<File> => {
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file
-  if (file.size <= targetBytes) return file
-
+  let bitmap: ImageBitmap | undefined
   try {
-    const bitmap = await createImageBitmap(file)
+    bitmap = await createImageBitmap(file)
     const longest = Math.max(bitmap.width, bitmap.height)
+    if (longest <= SIDES[0]! && file.size <= targetBytes && file.type === 'image/webp') return file
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')!
     let best: Blob | null = null
 
-    for (const side of SIDES) {
+    for (const side of new Set(SIDES.map(size => Math.min(size, longest)))) {
       const scale = Math.min(1, side / longest)
       canvas.width = Math.max(1, Math.round(bitmap.width * scale))
       canvas.height = Math.max(1, Math.round(bitmap.height * scale))
@@ -24,17 +24,19 @@ const compressImage = async (file: File, targetBytes: number): Promise<File> => 
       for (const quality of QUALITIES) {
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
         if (!blob) continue
-        best = blob
-        if (blob.size <= targetBytes) {
-          return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
-        }
+        if (!best || blob.size < best.size) best = blob
+        if (blob.size <= targetBytes) break
       }
+      if (best && best.size <= targetBytes) break
     }
 
     if (!best || best.size >= file.size) return file
-    return new File([best], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
+    const ext = best.type === 'image/webp' ? 'webp' : 'png'
+    return new File([best], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: best.type })
   } catch {
     return file
+  } finally {
+    bitmap?.close()
   }
 }
 
@@ -59,7 +61,7 @@ const uploadToCloudinary = async (file: File, cloud: string, preset: string): Pr
 
 export const useImageUpload = () => {
   const config = useRuntimeConfig().public
-  const maxKb = Number(config.maxUploadKb) || 2048
+  const maxKb = Number(config.maxUploadKb) || 500
   const cloud = String(config.cloudinaryCloud || '')
   const preset = String(config.cloudinaryPreset || '')
   const useCloudinary = !!(cloud && preset)

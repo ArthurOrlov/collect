@@ -137,8 +137,9 @@ export const useUserProfile = () => {
     const id = userId.value
     if (!id) return
     const clean = normalizeDetails(value)
-    const { error } = await db<ProfileDetails & { public_fields: string[] }>('profiles', {
+    const { data, error } = await db<ProfileDetails>('profiles', {
       method: 'PATCH',
+      single: true,
       body: { ...clean, public_fields: flagsToList(flags) },
       query: { id: 'eq.' + id }
     })
@@ -147,6 +148,7 @@ export const useUserProfile = () => {
       console.error('Ошибка сохранения профиля:', error)
       throw error
     }
+    if (!data) throw new Error('Профиль не найден. Обновите страницу и повторите попытку.')
     details.value = clean
     publicFlags.value = { ...flags }
   }

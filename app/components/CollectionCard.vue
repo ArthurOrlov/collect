@@ -1,9 +1,10 @@
 <template>
+  <div class="card-wrap">
   <NuxtLink :to="`/collections/${collection.id}`" class="card">
     <div class="media card-image">
       <img
         v-if="collection.image_url"
-        :src="collection.image_url.replace('/object/public/', '/render/image/public/') + '?width=800&quality=90'"
+        :src="collection.image_url"
         :alt="collection.title"
         loading="lazy"
       />
@@ -25,6 +26,8 @@
       </div>
     </div>
   </NuxtLink>
+  <CollectionLike v-if="collection.is_public" :collection="collection" class="card-like" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -37,6 +40,8 @@ const tags = computed(() => (props.collection.tags ?? []).map(canonicalTag).filt
 </script>
 
 <style scoped>
+.card-wrap { position: relative; height: 100%; min-width: 0; }
+.card-wrap .card-like { position: absolute; top: 10px; right: 10px; box-shadow: 0 2px 8px #0001; }
 .card {
   display: flex;
   flex-direction: column;

@@ -3,7 +3,7 @@
     <div class="media item-image" :class="{ zoomable: item.image_url }" @click="openImage">
        <img
         v-if="item.image_url"
-        :src="item.image_url.replace('/object/public/', '/render/image/public/') + '?width=800&quality=90'"
+        :src="item.image_url"
         :alt="item.title"
         loading="lazy"
       />

@@ -1,7 +1,7 @@
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') || ''
   const upload = /^storage\/v1\/object\/collection-images\/[\da-f-]{36}\.[a-z0-9]+$/.test(path)
-  const rpc = path === 'rest/v1/rpc/get_public_profile'
+  const rpc = ['rest/v1/rpc/get_public_profile', 'rest/v1/rpc/get_collection_likes', 'rest/v1/rpc/set_collection_like'].includes(path)
   const table = /^rest\/v1\/(collections|items|news|profiles)$/.test(path)
   const method = event.method
   if (!(upload || rpc || table)) throw createError({ statusCode: 404 })
@@ -10,7 +10,8 @@ export default defineEventHandler(async (event) => {
   if (method !== 'GET' && getHeader(event, 'x-lil-collect') !== '1') throw createError({ statusCode: 403 })
   setResponseHeader(event, 'Cache-Control', 'private, no-store')
   const token = await layeroToken(event)
-  if (!token && method !== 'GET' && !rpc) throw createError({ statusCode: 401 })
+  if (!token && method !== 'GET' && (!rpc || path === 'rest/v1/rpc/set_collection_like'))
+    throw createError({ statusCode: 401 })
   const headers = new Headers()
   if (upload) headers.set('Content-Type', getHeader(event, 'content-type') || 'application/octet-stream')
   const prefer = getHeader(event, 'prefer')

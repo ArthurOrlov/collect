@@ -46,6 +46,7 @@ export default defineNuxtConfig({
       layeroUrl: process.env.VITE_LAYERO_DATA_URL || process.env.NEXT_PUBLIC_LAYERO_DATA_URL || '',
       layeroKey: process.env.VITE_LAYERO_DATA_KEY || process.env.NEXT_PUBLIC_LAYERO_DATA_KEY || '',
       cloudinaryCloud: '',
+      maxUploadKb: 500,
       cloudinaryPreset: '',
       operatorName: 'сервис lil collect',
       operatorEmail: 'support@lil-colect.com'

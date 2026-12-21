@@ -24,6 +24,7 @@
         <p class="date">Создано {{ formatDate(collection.created_at) }}</p>
 
         <div class="header-actions">
+          <CollectionLike v-if="collection.is_public" :collection="collection" />
           <button type="button" class="btn btn-secondary" @click="showShare = true">
             <AppIcon name="share" />
             Поделиться коллекцией
