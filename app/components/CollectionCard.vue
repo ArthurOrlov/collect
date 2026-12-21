@@ -2,11 +2,10 @@
   <div class="card-wrap">
   <NuxtLink :to="`/collections/${collection.id}`" class="card">
     <div class="media card-image">
-      <img
+      <CardImage
         v-if="collection.image_url"
         :src="collection.image_url"
         :alt="collection.title"
-        loading="lazy"
       />
       <ImagePlaceholder v-else />
     </div>

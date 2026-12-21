@@ -1,6 +1,6 @@
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') || ''
-  const upload = /^storage\/v1\/object\/collection-images\/[\da-f-]{36}\.[a-z0-9]+$/.test(path)
+  const upload = /^storage\/v1\/object\/collection-images\/[\da-f-]{36}(?:\.full)?\.[a-z0-9]+$/.test(path)
   const rpc = ['rest/v1/rpc/get_public_profile', 'rest/v1/rpc/get_collection_likes', 'rest/v1/rpc/set_collection_like'].includes(path)
   const table = /^rest\/v1\/(collections|items|news|profiles)$/.test(path)
   const method = event.method
@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
   if (prefer === 'count=exact' || prefer === 'return=representation') headers.set('Prefer', prefer)
   const response = await layeroApi(event, token).raw(path, {
     method,
+    timeout: upload ? 55000 : 15000,
     headers,
     query: getQuery(event),
     body:
