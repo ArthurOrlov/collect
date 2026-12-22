@@ -572,38 +572,42 @@ h2 {
   min-height: 54px;
   padding: 14px 26px;
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: var(--pill);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
   text-decoration: none;
-  transition: background-color .5s ease, color .45s ease, border-color .45s ease,
-              transform .55s cubic-bezier(.22, 1, .36, 1), box-shadow .5s ease;
+  color: var(--deep);
+  box-shadow: 0 8px 15px rgba(16, 40, 30, .22);
+  transition: background-color .3s ease, box-shadow .3s ease, transform .3s ease;
 }
-.cta { background: var(--orange); color: var(--deep); }
+.cta {
+  background: var(--orange);
+  --hover-bg: var(--sun);
+  --glow: rgba(246, 185, 140, .4);
+}
 .examples-link {
-  color: var(--surface);
-  background: transparent;
-  border-color: rgba(255, 253, 249, .42);
+  background: var(--surface);
+  --hover-bg: var(--mint);
+  --glow: rgba(124, 179, 146, .4);
 }
 .cta:focus-visible, .examples-link:focus-visible {
   outline: 2px solid var(--surface);
   outline-offset: 5px;
 }
 @media (hover: hover) {
-  .cta:hover {
-    background-color: #ffceaa;
-    box-shadow: 0 8px 18px rgba(30, 55, 38, .14);
-    transform: translateY(-2px);
-  }
-  .examples-link:hover {
-    background-color: rgba(255, 253, 249, .12);
-    border-color: rgba(255, 253, 249, .82);
-    transform: translateY(-2px);
+  .cta:hover, .examples-link:hover {
+    background-color: var(--hover-bg);
+    box-shadow: 0 15px 20px var(--glow);
+    transform: translateY(-7px);
   }
 }
-.cta:active, .examples-link:active { transform: scale(.985); transition-duration: .15s; }
+.cta:active, .examples-link:active {
+  transform: scale(.985);
+  box-shadow: 0 3px 6px rgba(16, 40, 30, .18);
+  transition-duration: .15s;
+}
 @media (prefers-reduced-motion: reduce) {
   .cta, .examples-link { transition: none; }
   .cta:is(:hover, :active), .examples-link:is(:hover, :active) { transform: none; }
