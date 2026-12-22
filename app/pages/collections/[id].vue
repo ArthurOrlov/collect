@@ -136,6 +136,7 @@
 </template>
 
 <script setup lang="ts">
+import { savedAnalysis } from '#shared/advice'
 import type { Collection } from '~/composables/useCollections'
 import type { Item } from '~/composables/useItems'
 
@@ -303,7 +304,7 @@ async function restoreAdvice(id: string) {
     method: 'POST', single: true, body: { target_id: id, include_source: false }
   })
   if (error) aiError.value = 'Не удалось загрузить сохранённый анализ.'
-  analysis.value = data?.advice ? data : null
+  analysis.value = data?.advice ? { ...data, advice: savedAnalysis(data.advice) } : null
   restoring.value = false
 }
 
