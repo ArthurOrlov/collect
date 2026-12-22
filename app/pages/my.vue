@@ -54,7 +54,10 @@
     </section>
 
     <section class="news">
-      <h2 class="section-title">Новости</h2>
+      <div class="news-heading">
+        <h2 class="section-title">Новости</h2>
+        <NuxtLink v-if="isEditor" class="btn btn-secondary" to="/admin/news">Управление новостями</NuxtLink>
+      </div>
       <NewsFeed />
     </section>
 
@@ -88,6 +91,8 @@ useHead({ title: 'Мои коллекции — lil collect' })
 const route = useRoute()
 const router = useRouter()
 const user = useLayeroUser()
+const { canEditNews } = useNewsEditor()
+const isEditor = ref(false)
 const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
 const { isPremium, fetchProfile } = useUserProfile()
 
@@ -138,6 +143,7 @@ function reshuffle() {
 watch([recommended, collections, selectedPath], reshuffle)
 
 onMounted(async () => {
+  canEditNews().then(allowed => { isEditor.value = allowed })
   await Promise.all([
     fetchProfile(),
     fetchCollections(),
@@ -219,6 +225,8 @@ const onSave = async (data: {
   border-radius: var(--radius);
   text-align: right;
 }
+.news-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.news-heading .section-title { flex: 1; margin: 0; }
 .recommended,
 .news {
   margin-top: 88px;

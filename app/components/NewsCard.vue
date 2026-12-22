@@ -1,7 +1,7 @@
 <template>
   <NuxtLink :to="{ path: `/news/${item.id}`, query: archiveQuery }" class="card">
     <div class="media card-image">
-      <NuxtImg v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
+      <CardImage v-if="item.image_url" :src="item.image_url" :alt="item.title" />
       <ImagePlaceholder v-else />
     </div>
 

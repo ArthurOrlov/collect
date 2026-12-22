@@ -63,6 +63,32 @@ const uploadToCloudinary = async (file: File, cloud: string, preset: string): Pr
   return json.secure_url as string
 }
 
+// Only the cropped square is uploaded, without the source photo or its metadata.
+export async function prepareAvatar(original: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(await normalizeHeicFile(original))
+  try {
+    const side = Math.min(bitmap.width, bitmap.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = Math.min(384, side)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas unavailable')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side,
+      0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.94))
+    if (!blob) throw new Error('Avatar encoding failed')
+    return blob
+  } finally {
+    bitmap.close()
+  }
+}
+
+export async function uploadAvatar(blob: Blob) {
+  const name = crypto.randomUUID() + (blob.type === 'image/webp' ? '.webp' : '.png')
+  await uploadObject(name, blob)
+  return name
+}
+
 export const useImageUpload = () => {
   const config = useRuntimeConfig().public
   const maxKb = Number(config.maxUploadKb) || 500

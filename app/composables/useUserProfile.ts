@@ -1,4 +1,5 @@
 export interface ProfileDetails {
+  avatar_file: string
   name: string
   phone: string
   email: string
@@ -8,11 +9,12 @@ export interface ProfileDetails {
 
 export type ProfileField = keyof ProfileDetails
 
-export const PROFILE_FIELDS: ProfileField[] = ['name', 'phone', 'email', 'website', 'about']
+export const PROFILE_FIELDS: ProfileField[] = ['avatar_file', 'name', 'phone', 'email', 'website', 'about']
 
 export type PublicFlags = Record<ProfileField, boolean>
 
 const emptyFlags = (): PublicFlags => ({
+  avatar_file: false,
   name: false,
   phone: false,
   email: false,
@@ -46,7 +48,7 @@ export const fetchPublicProfile = async (
   return normalizeDetails(data)
 }
 
-const emptyDetails = (): ProfileDetails => ({ name: '', phone: '', email: '', website: '', about: '' })
+const emptyDetails = (): ProfileDetails => ({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
 
 const normalizeDetails = (
   raw: Partial<Record<keyof ProfileDetails, string | null>> | null
@@ -121,7 +123,7 @@ export const useUserProfile = () => {
     if (!id) return
     const { data, error } = await db<ProfileDetails & { public_fields: string[] }>('profiles', {
       single: true,
-      query: { id: 'eq.' + id, select: 'name,phone,email,website,about,public_fields' }
+      query: { id: 'eq.' + id, select: 'avatar_file,name,phone,email,website,about,public_fields' }
     })
 
     if (error) {
@@ -135,12 +137,12 @@ export const useUserProfile = () => {
 
   const saveDetails = async (value: ProfileDetails, flags: PublicFlags) => {
     const id = userId.value
-    if (!id) return
+    if (!id) throw new Error('Login required')
     const clean = normalizeDetails(value)
     const { data, error } = await db<ProfileDetails>('profiles', {
       method: 'PATCH',
       single: true,
-      body: { ...clean, public_fields: flagsToList(flags) },
+      body: { ...clean, avatar_file: clean.avatar_file || null, public_fields: flagsToList(flags) },
       query: { id: 'eq.' + id }
     })
 

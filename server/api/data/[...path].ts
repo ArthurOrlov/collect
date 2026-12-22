@@ -3,6 +3,8 @@ export default defineEventHandler(async (event) => {
   const upload = /^storage\/v1\/object\/collection-images\/[\da-f-]{36}(?:\.full)?\.[a-z0-9]+$/.test(path)
   const publicRpc = ['rest/v1/rpc/get_public_profile', 'rest/v1/rpc/get_collection_likes'].includes(path)
   const rpc = publicRpc || [
+    'rest/v1/rpc/can_edit_news',
+    'rest/v1/rpc/save_news',
     'rest/v1/rpc/set_collection_like',
     'rest/v1/rpc/get_collection_favorites',
     'rest/v1/rpc/set_collection_favorite'

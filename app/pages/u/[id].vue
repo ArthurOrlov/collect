@@ -1,7 +1,9 @@
 <template>
   <div class="container page">
     <div class="profile-head">
-      <span class="avatar"><AppIcon name="leaf" /></span>
+      <span class="avatar">
+        <ProfileAvatar :file="details.avatar_file" />
+      </span>
 
       <div class="profile-info">
         <h1>{{ details.name || `Коллекционер #${shortId}` }}</h1>
@@ -70,7 +72,7 @@ const profileId = computed(() => String(route.params.id ?? ''))
 const shortId = computed(() => profileId.value.slice(0, 4))
 
 const collections = ref<Collection[]>([])
-const details = ref<ProfileDetails>({ name: '', phone: '', email: '', website: '', about: '' })
+const details = ref<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
 const loaded = ref(false)
 
 const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
@@ -135,7 +137,7 @@ onMounted(async () => {
   border-radius: 50%;
   color: var(--accent-ink);
 }
-.avatar .icon { width: 30px; height: 30px; }
+
 .profile-info { flex: 1; min-width: 0; }
 .profile-info h1 { font-size: 28px; }
 .profile-info p { margin-top: 4px; font-size: 14px; color: var(--text-2); }

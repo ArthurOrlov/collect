@@ -1,4 +1,5 @@
 alter table public.profiles
+  add column if not exists avatar_file text,
   add column if not exists public_fields text[] not null default '{}';
 
 alter table public.profiles enable row level security;
@@ -36,6 +37,7 @@ set search_path = ''
 stable
 as $$
   select json_build_object(
+    'avatar_file', case when 'avatar_file' = any(public_fields) then avatar_file end,
     'name',    case when 'name'    = any(public_fields) then name    end,
     'phone',   case when 'phone'   = any(public_fields) then phone   end,
     'email',   case when 'email'   = any(public_fields) then email   end,

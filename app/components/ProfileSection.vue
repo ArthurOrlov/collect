@@ -9,6 +9,26 @@
     </div>
 
     <form v-if="editing" class="profile-form" @submit.prevent="onSubmit">
+      <div class="avatar-field field-wrap">
+        <span class="avatar" aria-hidden="true">
+          <ProfileAvatar :file="form.avatar_file" :preview="preview" :initial="form.name.charAt(0).toUpperCase()" />
+        </span>
+        <div>
+          <label class="field">
+            <span class="field-label">Аватар</span>
+            <input ref="picker" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+              :disabled="saving || preparing" @change="selectAvatar" />
+          </label>
+          <p v-if="preparing" role="status">Подготовка фото…</p>
+          <template v-if="preview || form.avatar_file">
+            <button type="button" class="btn btn-link" :disabled="saving || preparing" @click="removeAvatar">Убрать аватар</button>
+            <label class="checkbox pub">
+              <input v-model="flags.avatar_file" type="checkbox" :disabled="saving" />
+              <span>Показывать в публичном профиле</span>
+            </label>
+          </template>
+        </div>
+      </div>
       <div class="form-grid">
         <div class="field-wrap">
           <label class="field">
@@ -66,8 +86,8 @@
       <p v-if="error" class="form-error">{{ error }}</p>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-ghost" :disabled="saving" @click="editing = false">Отмена</button>
-        <button type="submit" class="btn btn-primary" :disabled="saving">
+        <button type="button" class="btn btn-ghost" :disabled="saving || preparing" @click="cancelEdit">Отмена</button>
+        <button type="submit" class="btn btn-primary" :disabled="saving || preparing">
           {{ saving ? 'Сохранение...' : 'Сохранить' }}
         </button>
       </div>
@@ -75,8 +95,7 @@
 
     <div v-else-if="hasData" class="me">
       <span class="avatar" aria-hidden="true">
-        <template v-if="initial">{{ initial }}</template>
-        <AppIcon v-else name="leaf" />
+        <ProfileAvatar :file="details.avatar_file" :initial="initial" />
       </span>
 
       <div class="me-body">
@@ -114,8 +133,8 @@ const { details, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUs
 const editing = ref(false)
 const saving = ref(false)
 const error = ref('')
-const form = reactive<ProfileDetails>({ name: '', phone: '', email: '', website: '', about: '' })
-const flags = reactive<PublicFlags>({ name: false, phone: false, email: false, website: false, about: false })
+const form = reactive<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
+const flags = reactive<PublicFlags>({ avatar_file: false, name: false, phone: false, email: false, website: false, about: false })
 
 const hasData = computed(() => Object.values(details.value).some(v => v))
 
@@ -149,6 +168,49 @@ const onPhoneInput = (e: Event) => {
   form.phone = formatted
 }
 
+const picker = ref<HTMLInputElement>()
+const avatar = ref<Blob>()
+const preview = ref('')
+const preparing = ref(false)
+
+function clearPreview() {
+  if (preview.value) URL.revokeObjectURL(preview.value)
+  preview.value = ''
+  avatar.value = undefined
+}
+onBeforeUnmount(clearPreview)
+
+function cancelEdit() {
+  clearPreview()
+  editing.value = false
+}
+
+function removeAvatar() {
+  clearPreview()
+  form.avatar_file = ''
+  flags.avatar_file = false
+  if (picker.value) picker.value.value = ''
+}
+
+async function selectAvatar() {
+  const file = picker.value?.files?.[0]
+  if (!file) return
+  preparing.value = true
+  error.value = ''
+  try {
+    const blob = await prepareAvatar(file)
+    if (!picker.value) return
+    clearPreview()
+    avatar.value = blob
+    preview.value = URL.createObjectURL(blob)
+  } catch {
+    if (picker.value) picker.value.value = ''
+    error.value = 'Не удалось прочитать фото. Попробуйте выбрать другое изображение.'
+  } finally {
+    preparing.value = false
+  }
+}
+
 const startEdit = () => {
   Object.assign(form, details.value)
   form.phone = formatPhone(details.value.phone)
@@ -158,7 +220,7 @@ const startEdit = () => {
 }
 
 const onSubmit = async () => {
-  if (saving.value) return
+  if (saving.value || preparing.value) return
   if (form.phone && form.phone.replace(/\D/g, '').length < 11) {
     error.value = 'Введите номер телефона полностью'
     return
@@ -166,6 +228,10 @@ const onSubmit = async () => {
   saving.value = true
   error.value = ''
   try {
+    if (avatar.value) {
+      form.avatar_file = await uploadAvatar(avatar.value)
+      clearPreview()
+    }
     await saveDetails({ ...form }, { ...flags })
     editing.value = false
   } catch {
@@ -223,7 +289,9 @@ onMounted(fetchDetails)
   font-size: 30px;
   color: var(--deep);
 }
-.avatar .icon { width: 30px; height: 30px; }
+.avatar-field { display: flex; align-items: center; gap: 18px; }
+.avatar-field > div { min-width: 0; }
+.avatar-field .pub { margin-top: 10px; }
 .me-body { min-width: 0; padding-top: 4px; }
 .me-name {
   font-family: var(--font-display);
