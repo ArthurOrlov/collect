@@ -1,6 +1,6 @@
 <template>
   <div class="container page">
-    <NuxtLink to="/news" class="back">
+    <NuxtLink :to="{ path: '/news', query: { year: route.query.year, page: route.query.page } }" class="back">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
       Все новости
     </NuxtLink>

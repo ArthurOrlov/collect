@@ -1,5 +1,5 @@
 <template>
-  <NuxtLink :to="`/news/${item.id}`" class="card">
+  <NuxtLink :to="{ path: `/news/${item.id}`, query: archiveQuery }" class="card">
     <div class="media card-image">
       <NuxtImg v-if="item.image_url" :src="item.image_url" :alt="item.title" loading="lazy" />
       <ImagePlaceholder v-else />
@@ -16,7 +16,7 @@
 <script setup lang="ts">
 import type { NewsItem } from '~/composables/useNews'
 
-defineProps<{ item: NewsItem }>()
+defineProps<{ item: NewsItem; archiveQuery?: { year?: string; page?: string } }>()
 </script>
 
 <style scoped>
