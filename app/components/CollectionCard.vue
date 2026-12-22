@@ -26,6 +26,10 @@
     </div>
   </NuxtLink>
   <CollectionLike v-if="collection.is_public" :collection="collection" class="card-like" />
+  <CollectionFavorite
+    v-if="collection.is_public && collection.user_id !== user?.id"
+    :collection="collection" compact class="card-favorite"
+  />
   </div>
 </template>
 
@@ -33,6 +37,7 @@
 import type { Collection } from '~/composables/useCollections'
 
 const props = defineProps<{ collection: Collection }>()
+const user = useLayeroUser()
 
 const MAX_VISIBLE = 2
 const tags = computed(() => (props.collection.tags ?? []).map(canonicalTag).filter(Boolean))
@@ -41,6 +46,7 @@ const tags = computed(() => (props.collection.tags ?? []).map(canonicalTag).filt
 <style scoped>
 .card-wrap { position: relative; height: 100%; min-width: 0; }
 .card-wrap .card-like { position: absolute; top: 10px; right: 10px; box-shadow: 0 2px 8px #0001; }
+.card-wrap .card-favorite { position: absolute; top: 10px; left: 10px; }
 .card {
   display: flex;
   flex-direction: column;

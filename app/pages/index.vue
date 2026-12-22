@@ -22,11 +22,9 @@
               </p>
               <div class="hero-actions reveal" style="--d: 260ms">
                 <NuxtLink :to="startLink" class="cta">
-                  <span class="cta-label">Создать первую коллекцию</span>
-                  <span class="cta-arrow"><AppIcon name="arrow" /></span>
+                  Создать первую коллекцию
                 </NuxtLink>
-                <button type="button" class="ghost-pill" @click="jump('examples')">
-                  <span class="ghost-dot"></span>
+                <button type="button" class="examples-link" @click="jump('examples')">
                   Смотреть примеры
                 </button>
               </div>
@@ -254,8 +252,7 @@
               <p class="reveal" style="--d: 100ms">Первая коллекция занимает пару минут: название, теги и пара фотографий.</p>
               <div class="reveal" style="--d: 200ms">
                 <NuxtLink :to="startLink" class="cta">
-                  <span class="cta-label">Создать первую коллекцию</span>
-                  <span class="cta-arrow"><AppIcon name="arrow" /></span>
+                  Создать первую коллекцию
                 </NuxtLink>
               </div>
             </div>
@@ -567,88 +564,50 @@ h2 {
   align-items: center;
   gap: 28px;
 }
-.cta {
-  position: relative;
+.cta,
+.examples-link {
   display: inline-flex;
   align-items: center;
-  gap: 18px;
-  padding: 8px 8px 8px 34px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--orange);
-  color: var(--deep);
-  text-decoration: none;
+  justify-content: center;
+  min-height: 54px;
+  padding: 14px 26px;
+  border: 1px solid transparent;
+  border-radius: 16px;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  isolation: isolate;
-  box-shadow: 0 10px 30px rgba(246, 185, 140, 0.35);
-  transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .5s ease, color .45s ease, border-color .45s ease,
+              transform .55s cubic-bezier(.22, 1, .36, 1), box-shadow .5s ease;
 }
-.cta::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #fff;
-  border-radius: inherit;
-  transform: translateY(101%);
-  transition: transform .5s cubic-bezier(.7, 0, .2, 1);
+.cta { background: var(--orange); color: var(--deep); }
+.examples-link {
+  color: var(--surface);
+  background: transparent;
+  border-color: rgba(255, 253, 249, .42);
 }
-.cta-label { position: relative; padding: 14px 0; }
-.cta-arrow {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--deep);
-  color: #fff;
-  transition: transform .5s cubic-bezier(.2, .8, .2, 1), background .3s;
+.cta:focus-visible, .examples-link:focus-visible {
+  outline: 2px solid var(--surface);
+  outline-offset: 5px;
 }
-.cta-arrow .icon { width: 18px; height: 18px; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
-.cta:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(246, 185, 140, 0.55); }
-.cta:hover::before { transform: none; }
-.cta:hover .cta-arrow .icon { transform: translateX(3px); }
-.cta:active { transform: translateY(0) scale(.97); transition-duration: .1s; }
-
-.ghost-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: 64px;
-  padding: 0 28px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  font-size: 14.5px;
-  letter-spacing: 0.03em;
-  color: #fff;
-  transition: background .35s, border-color .35s, transform .35s cubic-bezier(.2, .8, .2, 1);
+@media (hover: hover) {
+  .cta:hover {
+    background-color: #ffceaa;
+    box-shadow: 0 8px 18px rgba(30, 55, 38, .14);
+    transform: translateY(-2px);
+  }
+  .examples-link:hover {
+    background-color: rgba(255, 253, 249, .12);
+    border-color: rgba(255, 253, 249, .82);
+    transform: translateY(-2px);
+  }
 }
-.ghost-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mint);
+.cta:active, .examples-link:active { transform: scale(.985); transition-duration: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  .cta, .examples-link { transition: none; }
+  .cta:is(:hover, :active), .examples-link:is(:hover, :active) { transform: none; }
 }
-.ghost-dot::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px solid var(--mint);
-  animation: ghost-ping 2.2s ease-out infinite;
-}
-@keyframes ghost-ping {
-  from { transform: scale(.4); opacity: .9; }
-  to { transform: scale(1.6); opacity: 0; }
-}
-.ghost-pill:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
-.ghost-pill:active { transform: scale(.97); }
 
 .hero-waves {
   position: absolute;
@@ -1025,12 +984,10 @@ h2 {
   .hero-row { gap: 22px; margin-top: 4px; }
   .lead { max-width: 480px; font-size: 14.5px; line-height: 1.7; }
   .hero-actions { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .hero-actions .cta { width: 100%; max-width: 360px; justify-content: space-between; }
+  .hero-actions > *, .start-main > .reveal { width: 100%; max-width: 360px; }
   .scroll-hint { left: 20px; bottom: 22px; }
 
-  .ghost-pill { height: 52px; padding: 0 22px; font-size: 13px; }
-  .cta { font-size: 13.5px; padding-left: 24px; }
-  .cta-arrow { width: 42px; height: 42px; }
+  .cta, .examples-link { width: 100%; min-height: 50px; padding: 12px 16px; font-size: 14px; }
   .btn-lg { height: auto; min-height: 50px; padding: 12px 20px; font-size: 13px; white-space: normal; text-align: left; }
 
   .about-art { gap: 12px; }

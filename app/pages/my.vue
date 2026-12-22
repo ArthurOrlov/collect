@@ -13,6 +13,7 @@
           На момент бета-тестирования максимальное количество коллекций ограничено тремя штуками.
         </div>
         <div class="page-actions">
+          <NuxtLink class="btn btn-secondary" to="/favorites">Избранное</NuxtLink>
           <button type="button" class="btn btn-secondary" @click="showShare = true">
             <AppIcon name="share" />
             Поделиться профилем
