@@ -18,7 +18,7 @@ export const useNews = () => {
 
   const fetchLatestNews = async (limit = 10): Promise<NewsItem[]> => {
     const { data, error } = await db<NewsItem[]>('news', {
-      query: { published: 'eq.true', order: 'created_at.desc', limit }
+      query: { published: 'eq.true', created_at: 'lte.now', order: 'created_at.desc', limit }
     })
 
     if (error) {
@@ -31,7 +31,7 @@ export const useNews = () => {
   const fetchNewsYears = async () => {
     const years: number[] = []
     // Jump to the last publication before each year, skipping gaps in the archive.
-    let before: string | undefined
+    let before = 'lte.now'
     while (true) {
       const { data, error } = await db<Pick<NewsItem, 'created_at'>[]>('news', {
         query: { select: 'created_at', published: 'eq.true', created_at: before, order: 'created_at.desc', limit: 1 }
@@ -50,6 +50,7 @@ export const useNews = () => {
       count: true,
       query: {
         published: 'eq.true',
+        created_at: 'lte.now',
         and: year ? `(created_at.gte.${startOfYear(year)},created_at.lt.${startOfYear(year + 1)})` : undefined,
         order: 'created_at.desc,id.desc',
         offset: (page - 1) * NEWS_PAGE_SIZE,
@@ -63,7 +64,7 @@ export const useNews = () => {
   const fetchNewsById = async (id: string): Promise<NewsItem | null> => {
     const { data, error } = await db<NewsItem>('news', {
       single: true,
-      query: { id: 'eq.' + id, published: 'eq.true' }
+      query: { id: 'eq.' + id, published: 'eq.true', created_at: 'lte.now' }
     })
 
     if (error) {
@@ -77,4 +78,4 @@ export const useNews = () => {
 }
 
 export const formatNewsDate = (ts: string) =>
-  new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(ts).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })

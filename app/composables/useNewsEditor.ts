@@ -1,6 +1,7 @@
 import type { NewsItem } from './useNews'
 
-export type NewsDraft = Omit<NewsItem, 'id' | 'created_at'> & { id: string | null }
+export type EditorNews = NewsItem & { draft_publish_at: string | null }
+export type NewsDraft = Omit<NewsItem, 'id' | 'created_at'> & { id: string | null; publish_at: string | null }
 
 export function useNewsEditor() {
   const db = useLayeroData()
@@ -11,7 +12,7 @@ export function useNewsEditor() {
   }
 
   async function listNews(page: number) {
-    return db<NewsItem[]>('news', {
+    return db<EditorNews[]>('news', {
       count: true,
       query: { order: 'created_at.desc,id.desc', offset: (page - 1) * NEWS_PAGE_SIZE, limit: NEWS_PAGE_SIZE }
     })

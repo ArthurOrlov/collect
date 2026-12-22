@@ -41,13 +41,13 @@
       </div>
     </div>
 
-    <aside v-if="isOwner && items.length" class="ai-block">
+    <aside v-if="isOwner && (items.length || analysis?.advice)" class="ai-block">
       <AiLilLogo :size="28" />
       <p class="ai-sub">
-        Инструмент, помогающий найти недостающий пазл для Вашей коллекции. Внимательно осматривает коллекцию и генерирует информацию о ней и недостающих предметах.
+        ИИ сопоставит название коллекции с карточками и подскажет, каких предметов может не хватать. Последний результат виден только вам.
       </p>
-      <button type="button" class="btn btn-primary ai-btn" :disabled="aiLoading" @click="generateAdvice">
-        {{ aiLoading ? 'Генерируем...' : aiAdvice ? 'Сгенерировать снова' : 'Сгенерировать' }}
+      <button type="button" class="btn btn-primary ai-btn" :disabled="aiLoading || restoring || !items.length" @click="generateAdvice">
+        {{ restoring ? 'Загрузка…' : aiLoading ? 'Генерируем...' : analysis?.advice ? 'Сгенерировать заново' : 'Сгенерировать' }}
       </button>
       <p class="ai-note">
         Название, описание и список предметов коллекции передаются сервису DeepSeek для формирования ответа.
@@ -55,7 +55,11 @@
         <NuxtLink to="/privacy">Подробнее</NuxtLink>
       </p>
       <p v-if="aiError" class="ai-error">{{ aiError }}</p>
-      <div v-if="aiAdvice" class="ai-result">{{ aiAdvice }}</div>
+      <template v-if="analysis?.advice">
+        <p class="ai-note">Анализ от {{ new Date(analysis.generated_at).toLocaleString('ru-RU') }}</p>
+        <p v-if="analysis.stale" class="ai-sub">Коллекция изменилась. Этот анализ относится к прежнему составу.</p>
+        <div class="ai-result">{{ analysis.advice }}</div>
+      </template>
     </aside>
     </div>
 
@@ -195,7 +199,7 @@ onMounted(async () => {
   if (collection.value) {
     await fetchItems(id)
     if (isOwner.value) {
-      await Promise.all([fetchCollections(), fetchRecommendedCollections()])
+      await Promise.all([fetchCollections(), fetchRecommendedCollections(), restoreAdvice(id)])
     }
   }
 })
@@ -283,26 +287,40 @@ const onDelete = async (id: string) => {
   await deleteItem(id, collection.value.id)
 }
 
+interface Analysis {
+  advice: string
+  generated_at: string
+  stale: boolean
+}
+const db = useLayeroData()
 const aiLoading = ref(false)
-const aiAdvice = ref('')
+const restoring = ref(true)
+const analysis = ref<Analysis | null>(null)
 const aiError = ref('')
 
-const generateAdvice = async () => {
-  if (!collection.value || aiLoading.value) return
+async function restoreAdvice(id: string) {
+  const { data, error } = await db<Analysis>('rpc/get_collection_advice', {
+    method: 'POST', single: true, body: { target_id: id, include_source: false }
+  })
+  if (error) aiError.value = 'Не удалось загрузить сохранённый анализ.'
+  analysis.value = data?.advice ? data : null
+  restoring.value = false
+}
+
+watch(() => JSON.stringify([collection.value?.title, collection.value?.description, items.value.map(i => [i.title, i.description])]), () => {
+  if (analysis.value) analysis.value.stale = true
+})
+
+async function generateAdvice() {
+  if (!collection.value || !isOwner.value || aiLoading.value || restoring.value) return
   aiLoading.value = true
   aiError.value = ''
   try {
-    const res = await $fetch<{ advice: string }>('/api/ai-advice', {
-      method: 'POST',
-      body: {
-        collectionTitle: collection.value.title,
-        collectionDescription: collection.value.description,
-        items: items.value.map(i => ({ title: i.title, description: i.description }))
-      }
+    analysis.value = await $fetch<Analysis>('/api/ai-advice', {
+      method: 'POST', headers: { 'x-lil-collect': '1' }, body: { collectionId: collection.value.id }
     })
-    aiAdvice.value = res.advice
   } catch (e: any) {
-    aiError.value = e?.data?.statusMessage || e?.statusMessage || 'Не удалось получить ответ ИИ'
+    aiError.value = e?.data?.message || 'Не удалось получить ответ ИИ'
   } finally {
     aiLoading.value = false
   }

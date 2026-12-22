@@ -14,6 +14,10 @@ revoke all on function public.can_edit_news() from public, anon;
 grant execute on function public.can_edit_news() to authenticated;
 
 alter table public.news enable row level security;
+alter table public.news add column if not exists draft_publish_at timestamptz;
+drop policy if exists "News are viewable by everyone" on public.news;
+create policy "News are viewable by everyone" on public.news for select
+  using (published and created_at <= now());
 revoke insert, update, delete on public.news from public, anon, authenticated;
 drop policy if exists news_editor_read on public.news;
 create policy news_editor_read on public.news for select to authenticated
@@ -29,6 +33,7 @@ declare
   story text := nullif(btrim(article->>'content'), '');
   cover text := nullif(article->>'image_url', '');
   publish boolean;
+  publication timestamptz;
 begin
   if not public.can_edit_news() then
     raise exception 'News editor required' using errcode = '42501';
@@ -41,16 +46,25 @@ begin
   end if;
   target := (article->>'id')::uuid;
   publish := (article->>'published')::boolean;
+  publication := (article->>'publish_at')::timestamptz;
+  if publication is not null and not isfinite(publication) then
+    raise exception 'Invalid publication date' using errcode = '22023';
+  end if;
   if publish and coalesce(story, '') !~ '[^[:space:]]' then
     raise exception 'Published news requires content' using errcode = '22023';
   end if;
   if target is null then
-    insert into public.news (title, excerpt, content, image_url, published, created_at)
-    values (headline, summary, story, cover, publish, now()) returning id into target;
+    insert into public.news (title, excerpt, content, image_url, published, created_at, draft_publish_at)
+    values (headline, summary, story, cover, publish,
+      case when publish then coalesce(publication, now()) else now() end,
+      case when not publish then publication end) returning id into target;
   else
     update public.news set title = headline, excerpt = summary, content = story,
       image_url = cover, published = publish,
-      created_at = case when publish and published is not true then now() else created_at end
+      draft_publish_at = case when not publish then publication end,
+      created_at = case when not publish then created_at
+        when publication is not null then publication
+        when published is not true or article ? 'publish_at' then now() else created_at end
     where id = target;
     if not found then raise exception 'News not found' using errcode = 'P0002'; end if;
   end if;

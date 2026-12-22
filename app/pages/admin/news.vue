@@ -17,8 +17,8 @@
       <template v-else>
         <article v-for="item in items" :key="item.id" class="entry">
           <div>
-            <p>{{ item.published ? 'Опубликовано' : 'Черновик' }} · {{ formatNewsDate(item.created_at) }}</p>
-            <h2><NuxtLink v-if="item.published" :to="`/news/${item.id}`">{{ item.title }}</NuxtLink><template v-else>{{ item.title }}</template></h2>
+            <p>{{ !item.published ? 'Черновик' : scheduled(item) ? 'Запланировано' : 'Опубликовано' }} · {{ formatNewsDate(item.draft_publish_at || item.created_at) }}</p>
+            <h2><NuxtLink v-if="item.published && !scheduled(item)" :to="`/news/${item.id}`">{{ item.title }}</NuxtLink><template v-else>{{ item.title }}</template></h2>
           </div>
           <button class="btn btn-secondary btn-sm" @click="openEditor(item)">Изменить</button>
         </article>
@@ -33,8 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import type { NewsItem } from '~/composables/useNews'
-import type { NewsDraft } from '~/composables/useNewsEditor'
+import type { EditorNews, NewsDraft } from '~/composables/useNewsEditor'
 
 definePageMeta({
   middleware: async (to) => {
@@ -45,7 +44,7 @@ definePageMeta({
 })
 useSeoMeta({ title: 'Управление новостями — lil collect', robots: 'noindex, nofollow' })
 const { listNews } = useNewsEditor()
-const items = ref<NewsItem[]>([])
+const items = ref<EditorNews[]>([])
 const editing = ref<NewsDraft | null>(null)
 const loading = ref(true)
 const failed = ref(false)
@@ -64,15 +63,25 @@ async function load(target: number) {
   window.scrollTo(0, 0)
 }
 
-function openEditor(item?: NewsItem) {
+const now = ref(Date.now())
+const scheduled = (item: EditorNews) => item.published && Date.parse(item.created_at) > now.value
+let clock: ReturnType<typeof setInterval>
+onMounted(() => { clock = setInterval(() => { now.value = Date.now() }, 10000) })
+onUnmounted(() => clearInterval(clock))
+
+function openEditor(item?: EditorNews) {
   message.value = ''
-  editing.value = item ?? { id: null, title: '', excerpt: '', content: '', image_url: null, published: false }
+  editing.value = item ? { ...item, publish_at: item.published ? item.created_at : item.draft_publish_at }
+    : { id: null, publish_at: null, title: '', excerpt: '', content: '', image_url: null, published: false }
   window.scrollTo(0, 0)
 }
 
-function onSaved(published: boolean) {
+function onSaved(published: boolean, publication: string | null) {
+  now.value = Date.now()
   const wasPublic = editing.value?.published
-  message.value = published ? (wasPublic ? 'Изменения опубликованы.' : 'Новость опубликована.')
+  message.value = published && publication && Date.parse(publication) > now.value
+    ? 'Публикация запланирована на ' + formatNewsDate(publication)
+    : published ? (wasPublic ? 'Изменения опубликованы.' : 'Новость опубликована.')
     : (wasPublic ? 'Новость снята с публикации и сохранена в черновиках.' : 'Черновик сохранён.')
   const target = !editing.value?.id || (published && !wasPublic) ? 1 : page.value
   editing.value = null

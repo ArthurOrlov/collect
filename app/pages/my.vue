@@ -13,6 +13,7 @@
           На момент бета-тестирования максимальное количество коллекций ограничено тремя штуками.
         </div>
         <div class="page-actions">
+          <NuxtLink v-if="canViewDirectory" class="btn btn-secondary" to="/admin">Пользователи</NuxtLink>
           <NuxtLink class="btn btn-secondary" to="/favorites">Избранное</NuxtLink>
           <button type="button" class="btn btn-secondary" @click="showShare = true">
             <AppIcon name="share" />
@@ -93,6 +94,8 @@ const router = useRouter()
 const user = useLayeroUser()
 const { canEditNews } = useNewsEditor()
 const isEditor = ref(false)
+const { canViewUsers } = useUserDirectory()
+const canViewDirectory = ref(false)
 const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
 const { isPremium, fetchProfile } = useUserProfile()
 
@@ -143,6 +146,7 @@ function reshuffle() {
 watch([recommended, collections, selectedPath], reshuffle)
 
 onMounted(async () => {
+  canViewUsers().then(allowed => { canViewDirectory.value = allowed })
   canEditNews().then(allowed => { isEditor.value = allowed })
   await Promise.all([
     fetchProfile(),
