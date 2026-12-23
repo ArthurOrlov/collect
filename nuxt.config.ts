@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'ru' },
-      title: 'lil collect — ваши коллекции на красивой полке',
+      title: 'lil collect — место, где коллекции живут красиво',
       meta: [
         {
           name: 'description',
