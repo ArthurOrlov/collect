@@ -74,15 +74,8 @@ export const matchesPrefix = (tag: string, prefix: string[]): boolean => {
   return prefix.every((p, i) => tagKey(p) === tagKey(segments[i]!))
 }
 
-export const relatedness = (tag: string, mine: string[][]): number => {
-  const segments = tagSegments(canonicalTag(tag))
-  let best = 0
-  for (const other of mine) {
-    let n = 0
-    while (n < segments.length && n < other.length && tagKey(segments[n]!) === tagKey(other[n]!)) n++
-    if (n > best) best = n
-  }
-  return best
+export const countMatchingTags = (tags: string[], preferences: string[][]): number => {
+  return preferences.filter(prefix => tags.some(tag => matchesPrefix(tag, prefix))).length
 }
 
 export const nextLevelOptions = (

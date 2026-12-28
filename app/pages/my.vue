@@ -1,6 +1,6 @@
 <template>
   <div class="container page my">
-    <ProfileSection />
+    <ProfileSection :extra-tags="customTags" @interests="interests = $event" />
 
     <div class="page-header">
       <div>
@@ -45,10 +45,11 @@
     <section class="recommended">
       <h2 class="section-title">Рекомендуемые коллекции</h2>
 
-      <TagFilter v-model="selectedPath" :collections="recommended" />
+      <TagFilter v-model="selectedPath" :collections="matches" />
 
-      <div v-if="slides.length === 0" class="empty">
-        {{ selectedPath.length ? 'В этой категории пока нет коллекций' : 'Пока нет рекомендуемых коллекций' }}
+      <div v-if="!ready" class="empty">Подбираем коллекции…</div>
+      <div v-else-if="slides.length === 0" class="empty">
+        {{ preferences.length ? 'Пока нет других коллекций с такими тегами.' : 'Добавьте теги к своим коллекциям или выберите «Интересующие меня вещи» в профиле.' }}
       </div>
 
       <RecommendedSlider v-else :items="slides" />
@@ -85,8 +86,6 @@
 </template>
 
 <script setup lang="ts">
-import type { Collection } from '~/composables/useCollections'
-
 useSeoMeta({ title: 'Мои коллекции — lil collect', robots: 'noindex, nofollow' })
 
 const route = useRoute()
@@ -98,6 +97,7 @@ const { canViewUsers } = useUserDirectory()
 const canViewDirectory = ref(false)
 const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
 const { isPremium, fetchProfile } = useUserProfile()
+const interests = ref<string[]>([])
 
 const showForm = ref(false)
 const showLimitModal = ref(false)
@@ -107,7 +107,7 @@ const saving = ref(false)
 const MAX_SLIDES = 20
 
 const selectedPath = ref<string[]>([])
-const slides = ref<Collection[]>([])
+const ready = ref(false)
 
 const userId = computed<string | null>(() => user.value?.id ?? null)
 
@@ -129,21 +129,31 @@ function shuffle<T>(list: T[]): T[] {
   return a
 }
 
-function reshuffle() {
+const preferences = computed(() =>
+  rankTags([interests.value, ...collections.value.map(c => c.tags)]).map(tagSegments)
+)
+
+const matches = computed(() => {
+  if (!preferences.value.length) return []
+  return shuffle(recommended.value)
+    .map(collection => ({
+      collection,
+      score: countMatchingTags(collection.tags ?? [], preferences.value)
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ collection }) => collection)
+})
+
+watch(matches, () => { selectedPath.value = [] })
+
+const slides = computed(() => {
   const prefix = selectedPath.value
   const pool = prefix.length
-    ? recommended.value.filter(c => (c.tags ?? []).some(t => matchesPrefix(t, prefix)))
-    : recommended.value
-  const mine = collections.value.flatMap(c => (c.tags ?? []).map(t => tagSegments(canonicalTag(t))).filter(s => s.length))
-  const score = (c: Collection) => Math.max(0, ...(c.tags ?? []).map(t => relatedness(t, mine)))
-  const ranked = shuffle(pool)
-    .map(c => ({ c, s: score(c) }))
-    .sort((a, b) => b.s - a.s)
-    .map(x => x.c)
-  slides.value = ranked.slice(0, MAX_SLIDES)
-}
-
-watch([recommended, collections, selectedPath], reshuffle)
+    ? matches.value.filter(c => c.tags.some(t => matchesPrefix(t, prefix)))
+    : matches.value
+  return pool.slice(0, MAX_SLIDES)
+})
 
 onMounted(async () => {
   canViewUsers().then(allowed => { canViewDirectory.value = allowed })
@@ -151,8 +161,9 @@ onMounted(async () => {
   await Promise.all([
     fetchProfile(),
     fetchCollections(),
-    fetchRecommendedCollections()
+    fetchRecommendedCollections('all')
   ])
+  ready.value = true
 
   if (route.query.new) {
     await router.replace({ query: {} })

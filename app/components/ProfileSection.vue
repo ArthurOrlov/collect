@@ -2,7 +2,7 @@
   <section class="profile">
     <div class="profile-top">
       <h2 class="section-title">Мой профиль</h2>
-      <button v-if="!editing" type="button" class="btn btn-secondary btn-sm" @click="startEdit">
+      <button v-if="!editing" type="button" class="btn btn-secondary btn-sm" :disabled="!detailsLoaded" @click="startEdit">
         <AppIcon name="edit" />
         {{ hasData ? 'Редактировать' : 'Заполнить' }}
       </button>
@@ -83,6 +83,12 @@
         </label>
       </div>
 
+      <div class="field">
+        <span class="field-label">Интересующие меня вещи</span>
+        <TagPicker v-model="draftInterests" :extra-tags="extraTags" />
+        <p class="pub">{{ localInterests ? 'Пока теги для рекомендаций сохраняются только в этом браузере.' : 'Эти теги видны только вам и помогают подобрать коллекции.' }}</p>
+      </div>
+
       <p v-if="error" class="form-error">{{ error }}</p>
 
       <div class="form-actions">
@@ -101,6 +107,12 @@
       <div class="me-body">
         <p v-if="details.name" class="me-name">{{ details.name }}</p>
         <p v-if="details.about" class="me-about">{{ details.about }}</p>
+        <div v-if="interests.length" class="interests">
+          <h3 class="field-label">Интересующие меня вещи</h3>
+          <div class="chips">
+            <span v-for="tag in interests" :key="tag" class="chip" :title="tag">{{ tagLeaf(tag) }}</span>
+          </div>
+        </div>
 
         <div v-if="details.phone || details.email || details.website" class="chips">
           <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
@@ -120,7 +132,7 @@
     </div>
 
     <div v-else-if="detailsLoaded" class="empty">
-      Расскажите о себе — добавьте имя и контакты.
+      Добавьте имя и выберите теги в разделе «Интересующие меня вещи».
     </div>
   </section>
 </template>
@@ -128,7 +140,11 @@
 <script setup lang="ts">
 import type { ProfileDetails, PublicFlags } from '~/composables/useUserProfile'
 
-const { details, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
+defineProps<{ extraTags: string[] }>()
+const emit = defineEmits<{ interests: [tags: string[]] }>()
+const { details, interests, localInterests, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
+const draftInterests = ref<string[]>([])
+watch(interests, tags => emit('interests', tags))
 
 const editing = ref(false)
 const saving = ref(false)
@@ -136,7 +152,7 @@ const error = ref('')
 const form = reactive<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
 const flags = reactive<PublicFlags>({ avatar_file: false, name: false, phone: false, email: false, website: false, about: false })
 
-const hasData = computed(() => Object.values(details.value).some(v => v))
+const hasData = computed(() => interests.value.length > 0 || Object.values(details.value).some(v => v))
 
 const initial = computed(() => details.value.name.charAt(0).toUpperCase())
 
@@ -212,6 +228,7 @@ async function selectAvatar() {
 }
 
 const startEdit = () => {
+  draftInterests.value = [...interests.value]
   Object.assign(form, details.value)
   form.phone = formatPhone(details.value.phone)
   Object.assign(flags, publicFlags.value)
@@ -232,7 +249,7 @@ const onSubmit = async () => {
       form.avatar_file = await uploadAvatar(avatar.value)
       clearPreview()
     }
-    await saveDetails({ ...form }, { ...flags })
+    await saveDetails({ ...form }, { ...flags }, [...draftInterests.value])
     editing.value = false
   } catch {
     error.value = 'Не удалось сохранить профиль. Попробуйте ещё раз.'
@@ -328,7 +345,9 @@ onMounted(fetchDetails)
   transition: background .25s, transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s;
 }
 .chip .icon { width: 16px; height: 16px; color: var(--accent-ink); }
-.chip:hover {
+.interests { margin-top: 18px; }
+.interests .chips { margin-top: 8px; }
+a.chip:hover {
   background: var(--sage);
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgba(124, 179, 146, 0.18);

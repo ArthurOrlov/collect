@@ -17,9 +17,10 @@
 
     <TagFilter v-model="selectedPath" :collections="all" />
 
-    <p v-if="all.length" class="found" role="status">
+    <p v-if="all.length" ref="summary" class="found" role="status" tabindex="-1">
       {{ selectedPath.length ? `По тегу «${selectedPath.join(' › ')}»` : terms.length ? 'Найдено коллекций' : 'Все публичные коллекции' }}:
       {{ results.length }}
+      <span v-if="pageCount > 1"> · Страница {{ page }} из {{ pageCount }}</span>
     </p>
 
     <div v-if="all.length === 0" class="empty">Пока нет публичных коллекций.</div>
@@ -30,8 +31,25 @@
     </div>
 
     <div v-else class="grid">
-      <CollectionCard v-for="c in results" :key="c.id" :collection="c" />
+      <CollectionCard v-for="c in pageResults" :key="c.id" :collection="c" />
     </div>
+
+    <nav v-if="pageCount > 1" class="pagination" aria-label="Страницы результатов поиска">
+      <button type="button" class="btn btn-sm btn-secondary" aria-label="Предыдущая страница"
+        :disabled="page === 1" @click="goToPage(page - 1)">‹</button>
+      <button
+        v-for="number in pageNumbers"
+        :key="number"
+        type="button"
+        class="btn btn-sm"
+        :class="number === page ? 'btn-primary' : 'btn-secondary'"
+        :aria-current="number === page ? 'page' : undefined"
+        :aria-label="`Страница ${number}`"
+        @click="goToPage(number)"
+      >{{ number }}</button>
+      <button type="button" class="btn btn-sm btn-secondary" aria-label="Следующая страница"
+        :disabled="page === pageCount" @click="goToPage(page + 1)">›</button>
+    </nav>
   </div>
 </template>
 
@@ -73,6 +91,32 @@ const results = computed(() => searchable.value
     (!selectedPath.value.length || collection.tags?.some(tag => matchesPrefix(tag, selectedPath.value)))
   )
   .map(({ collection }) => collection))
+
+const pageSize = 20
+const page = ref(1)
+const summary = ref<HTMLElement | null>(null)
+const pageCount = computed(() => Math.ceil(results.value.length / pageSize))
+const pageResults = computed(() => {
+  const start = (page.value - 1) * pageSize
+  return results.value.slice(start, start + pageSize)
+})
+const pageNumbers = computed(() => {
+  const count = Math.min(5, pageCount.value)
+  const first = Math.max(1, Math.min(page.value - 2, pageCount.value - count + 1))
+  return Array.from({ length: count }, (_, i) => first + i)
+})
+
+watch([query, selectedPath], () => {
+  page.value = 1
+})
+
+async function goToPage(number: number) {
+  if (number === page.value) return
+  page.value = number
+  await nextTick()
+  summary.value?.focus({ preventScroll: true })
+  summary.value?.scrollIntoView({ block: 'start' })
+}
 </script>
 
 <style scoped>
@@ -88,5 +132,8 @@ const results = computed(() => searchable.value
   pointer-events: none;
 }
 .search input { padding-left: 46px; height: 48px; font-size: 16px; }
-.found { margin-bottom: 16px; font-size: 13px; color: var(--text-3); }
+.found { margin-bottom: 16px; scroll-margin-top: 20px; font-size: 13px; color: var(--text-3); }
+.pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 32px; }
+.pagination .btn { min-width: 38px; padding: 0 8px; }
+.pagination .btn:first-child, .pagination .btn:last-child { font-size: 22px; }
 </style>

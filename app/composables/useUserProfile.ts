@@ -111,35 +111,55 @@ export const useUserProfile = () => {
 
   const isPremium = computed(() => profile.value?.role === 'premium')
 
-  const details = useState<ProfileDetails>('user_profile_details', () => emptyDetails())
-  const publicFlags = useState<PublicFlags>('user_profile_public', () => emptyFlags())
-  const detailsLoaded = useState<boolean>('user_profile_details_loaded', () => false)
+  const details = ref(emptyDetails())
+  const interests = ref<string[]>([])
+  const localInterests = ref(false)
+  const interestsKey = (id: string) => 'profile-interests:' + id
+  const publicFlags = ref(emptyFlags())
+  const detailsLoaded = ref(false)
 
   const fetchDetails = async () => {
     const id = userId.value
     if (!id) return
-    const { data, error } = await db<ProfileDetails & { public_fields: string[] }>('profiles', {
+    const { data, error } = await db<ProfileDetails & { public_fields: string[], interests?: string[] }>('profiles', {
       single: true,
-      query: { id: 'eq.' + id, select: 'avatar_file,name,phone,email,website,about,public_fields' }
+      query: { id: 'eq.' + id }
     })
 
-    if (error) {
+    if (userId.value !== id) return
+    if (error || !data) {
       console.error('Ошибка загрузки данных профиля:', error)
-    } else {
-      details.value = normalizeDetails(data)
-      publicFlags.value = normalizeFlags(data?.public_fields)
+      return
+    }
+    details.value = normalizeDetails(data)
+    publicFlags.value = normalizeFlags(data?.public_fields)
+    localInterests.value = !Array.isArray(data.interests)
+    interests.value = data.interests ?? []
+    // Keep selections made before the profile_interests migration until the next save.
+    if (!interests.value.length) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(interestsKey(id)) ?? '[]')
+        if (Array.isArray(saved) && saved.every(tag => typeof tag === 'string')) {
+          interests.value = saved.slice(0, MAX_TAGS)
+        }
+      } catch {
+        // Storage can be disabled by the browser.
+      }
     }
     detailsLoaded.value = true
   }
 
-  const saveDetails = async (value: ProfileDetails, flags: PublicFlags) => {
+  const saveDetails = async (value: ProfileDetails, flags: PublicFlags, tags: string[]) => {
     const id = userId.value
     if (!id) throw new Error('Login required')
     const clean = normalizeDetails(value)
     const { data, error } = await db<ProfileDetails>('profiles', {
       method: 'PATCH',
       single: true,
-      body: { ...clean, avatar_file: clean.avatar_file || null, public_fields: flagsToList(flags) },
+      body: {
+        ...clean, avatar_file: clean.avatar_file || null, public_fields: flagsToList(flags),
+        ...(!localInterests.value && { interests: tags })
+      },
       query: { id: 'eq.' + id }
     })
 
@@ -148,6 +168,13 @@ export const useUserProfile = () => {
       throw error
     }
     if (!data) throw new Error('Профиль не найден. Обновите страницу и повторите попытку.')
+    if (userId.value !== id) return
+    if (localInterests.value) {
+      localStorage.setItem(interestsKey(id), JSON.stringify(tags))
+    } else {
+      try { localStorage.removeItem(interestsKey(id)) } catch {}
+    }
+    interests.value = tags
     details.value = clean
     publicFlags.value = { ...flags }
   }
@@ -158,6 +185,8 @@ export const useUserProfile = () => {
     fetchProfile,
     loading,
     details,
+    interests,
+    localInterests,
     publicFlags,
     detailsLoaded,
     fetchDetails,
