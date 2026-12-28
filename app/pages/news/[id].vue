@@ -10,9 +10,7 @@
       <h1>{{ article.title }}</h1>
       <p v-if="article.excerpt" class="lead">{{ article.excerpt }}</p>
 
-      <div v-if="article.image_url" class="media cover">
-        <img v-if="article.image_url" :src="article.image_url" :alt="article.title" />
-      </div>
+      <PhotoGallery v-if="article.image_url" class="cover" :images="photoUrls(article)" :title="article.title" />
 
       <div v-if="article.content" class="body">{{ article.content }}</div>
     </article>

@@ -23,6 +23,9 @@ drop policy if exists news_editor_read on public.news;
 create policy news_editor_read on public.news for select to authenticated
   using ((select public.can_edit_news()));
 
+alter table public.news add column if not exists extra_images text[] not null default '{}'
+  check (cardinality(extra_images) <= 9);
+
 create or replace function public.save_news(article jsonb)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -32,6 +35,7 @@ declare
   summary text := nullif(btrim(article->>'excerpt'), '');
   story text := nullif(btrim(article->>'content'), '');
   cover text := nullif(article->>'image_url', '');
+  photos text[];
   publish boolean;
   publication timestamptz;
 begin
@@ -44,6 +48,13 @@ begin
      (cover is not null and cover !~ '^https://') then
     raise exception 'Invalid news fields' using errcode = '22023';
   end if;
+  if article ? 'extra_images' then
+    photos := array(select jsonb_array_elements_text(article->'extra_images'));
+    if (cardinality(photos)>0 and cover is null) or
+       exists(select 1 from unnest(photos) url where url is null or url !~ '^https://') then
+      raise exception 'Invalid news photos' using errcode='22023';
+    end if;
+  end if;
   target := (article->>'id')::uuid;
   publish := (article->>'published')::boolean;
   publication := (article->>'publish_at')::timestamptz;
@@ -54,13 +65,13 @@ begin
     raise exception 'Published news requires content' using errcode = '22023';
   end if;
   if target is null then
-    insert into public.news (title, excerpt, content, image_url, published, created_at, draft_publish_at)
-    values (headline, summary, story, cover, publish,
+    insert into public.news (title, excerpt, content, image_url, extra_images, published, created_at, draft_publish_at)
+    values (headline, summary, story, cover, coalesce(photos, '{}'), publish,
       case when publish then coalesce(publication, now()) else now() end,
       case when not publish then publication end) returning id into target;
   else
     update public.news set title = headline, excerpt = summary, content = story,
-      image_url = cover, published = publish,
+      image_url = cover, extra_images = coalesce(photos, extra_images), published = publish,
       draft_publish_at = case when not publish then publication end,
       created_at = case when not publish then created_at
         when publication is not null then publication

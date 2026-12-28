@@ -18,14 +18,8 @@
         <span class="field-label">Текст новости (обязателен для публикации)</span>
         <textarea v-model="content" maxlength="50000" rows="10" />
       </label>
-      <label class="field">
-        <span class="field-label">Обложка · горизонтальное фото</span>
-        <input ref="picker" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" @change="selectCover" />
-      </label>
-      <div v-if="preview || cover" class="cover">
-        <img :src="preview || cover || undefined" alt="Предпросмотр обложки" />
-        <button type="button" class="btn btn-secondary btn-sm" @click="removeCover">Убрать обложку</button>
-      </div>
+      <PhotoPicker v-model="photos" />
+      <p v-if="progress" role="status">{{ progress }}</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <div class="page-actions">
         <button type="submit" :class="['btn', article.published ? 'btn-primary' : 'btn-secondary']">
@@ -44,8 +38,9 @@ import type { NewsDraft } from '~/composables/useNewsEditor'
 
 const props = defineProps<{ article: NewsDraft }>()
 const emit = defineEmits<{ cancel: []; saved: [published: boolean, publication: string | null] }>()
-const { uploadImage } = useImageUpload()
+const { photos, upload, progress } = usePhotos(props.article)
 const { saveNews } = useNewsEditor()
+const db = useLayeroData()
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 function localTime(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -60,33 +55,8 @@ const scheduled = computed(() => Date.parse(publication.value) > now.value)
 const title = ref(props.article.title)
 const excerpt = ref(props.article.excerpt ?? '')
 const content = ref(props.article.content ?? '')
-const cover = ref(props.article.image_url)
-const picker = ref<HTMLInputElement>()
-const file = ref<File>()
-const preview = ref('')
 const error = ref('')
 const saving = ref(false)
-
-function clearPreview() {
-  if (preview.value) URL.revokeObjectURL(preview.value)
-  preview.value = ''
-  file.value = undefined
-}
-onBeforeUnmount(clearPreview)
-
-function removeCover() {
-  clearPreview()
-  cover.value = null
-  if (picker.value) picker.value.value = ''
-}
-
-function selectCover() {
-  const selected = picker.value?.files?.[0]
-  if (!selected) return
-  clearPreview()
-  file.value = selected
-  preview.value = URL.createObjectURL(selected)
-}
 
 async function save(published: boolean) {
   if (saving.value) return
@@ -100,15 +70,15 @@ async function save(published: boolean) {
   saving.value = true
   error.value = ''
   try {
-    if (file.value) {
-      const url = await uploadImage(file.value)
-      if (!url) throw new Error('Не удалось загрузить обложку. Попробуйте ещё раз.')
-      cover.value = url
-      clearPreview()
+    if (photos.value.length > 1 && !props.article.extra_images) {
+      // The old save_news function silently discards additional photos.
+      const check = await db('news', { query: { select: 'extra_images', limit: 1 } })
+      if (check.error) throw new Error('Галерея пока недоступна. Сохраните одно фото или повторите попытку позже.')
     }
+    const urls = await upload()
     await saveNews({
       id: props.article.id, title: title.value.trim(), excerpt: excerpt.value.trim(),
-      content: content.value.trim(), image_url: cover.value, published, publish_at: publishAt
+      content: content.value.trim(), image_url: urls[0] ?? null, extra_images: urls.slice(1), published, publish_at: publishAt
     })
     emit('saved', published, publishAt)
   } catch (e) {
@@ -123,6 +93,4 @@ async function save(published: boolean) {
 input[type="datetime-local"] { display: block; min-width: 0; width: 100%; padding: 10px 14px; border: 0; border-radius: var(--radius); background: var(--surface-muted); }
 small { display: block; margin-top: 6px; color: var(--text-2); }
 fieldset { min-width: 0; border: 0; padding: clamp(16px, 4vw, 32px); background: var(--surface); border-radius: var(--radius-xl); }
-.cover { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
-.cover img { width: min(100%, 300px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); }
 </style>

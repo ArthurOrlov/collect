@@ -4,6 +4,7 @@ interface PageMeta {
   image?: string | null
   published?: string
   person?: string
+  path?: string
   noindex?: boolean
   type?: 'WebSite' | 'CollectionPage' | 'ProfilePage' | 'NewsArticle'
 }
@@ -13,7 +14,7 @@ export function usePageSeo(meta: () => PageMeta) {
   const origin = new URL(useRuntimeConfig().public.siteUrl).origin
   const page = computed(meta)
   const canonical = computed(() => {
-    const path = route.path.replace(/\/+$/, '') || '/'
+    const path = page.value.path || route.path.replace(/\/+$/, '') || '/'
     const url = new URL(origin)
     url.pathname = path.replace(/^(\/(?:news|collections|u)\/)[a-f0-9-]{36}$/i, value => value.toLowerCase())
     if (path === '/news') {

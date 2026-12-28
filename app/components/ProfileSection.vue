@@ -8,6 +8,7 @@
       </button>
     </div>
 
+    <img v-if="!editing && settings.cover_url" class="profile-cover" :src="settings.cover_url" alt="Обложка профиля" />
     <form v-if="editing" class="profile-form" @submit.prevent="onSubmit">
       <div class="avatar-field field-wrap">
         <span class="avatar" aria-hidden="true">
@@ -29,6 +30,29 @@
           </template>
         </div>
       </div>
+      <div class="field-wrap">
+        <label class="field">
+          <span class="field-label">Обложка публичного профиля</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" :disabled="saving" @change="pickCover" />
+        </label>
+        <template v-if="coverPreview || draft.cover_url">
+          <img class="profile-cover" :src="coverPreview || draft.cover_url || undefined" alt="Предпросмотр обложки" />
+          <button type="button" class="btn btn-link" :disabled="saving" @click="removeCover">Убрать обложку</button>
+        </template>
+      </div>
+      <label class="field">
+        <span class="field-label">Адрес публичного профиля</span>
+        <input v-model.trim="draft.username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_]{3,30}" autocapitalize="none" placeholder="username" />
+        <small>{{ draft.username ? 'lil-collect.ru/@' + draft.username.toLowerCase() : 'От 3 до 30 символов · латинские буквы, цифры и _' }}</small>
+      </label>
+      <label class="field">
+        <span class="field-label">Закреплённая коллекция</span>
+        <select v-model="draft.pinned_collection_id">
+          <option :value="null">Без закрепления</option>
+          <option v-for="c in publicCollections" :key="c.id" :value="c.id">{{ c.title }}</option>
+        </select>
+        <small>Публичная коллекция появится первой в профиле.</small>
+      </label>
       <div class="form-grid">
         <div class="field-wrap">
           <label class="field">
@@ -106,6 +130,7 @@
 
       <div class="me-body">
         <p v-if="details.name" class="me-name">{{ details.name }}</p>
+        <NuxtLink v-if="settings.username" :to="'/@' + settings.username">@{{ settings.username }}</NuxtLink>
         <p v-if="details.about" class="me-about">{{ details.about }}</p>
         <div v-if="interests.length" class="interests">
           <h3 class="field-label">Интересующие меня вещи</h3>
@@ -134,16 +159,44 @@
     <div v-else-if="detailsLoaded" class="empty">
       Добавьте имя и выберите теги в разделе «Интересующие меня вещи».
     </div>
+    <CollectorStats v-if="stats && !editing" :stats="stats" :collections="publicCollections.length" />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { ProfileDetails, PublicFlags } from '~/composables/useUserProfile'
 
-defineProps<{ extraTags: string[] }>()
-const emit = defineEmits<{ interests: [tags: string[]] }>()
-const { details, interests, localInterests, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
+import type { Collection } from '~/composables/useCollections'
+import type { CollectorSettings, CollectorSummary } from '~/composables/useCollector'
+const props = defineProps<{ extraTags: string[]; collections: Collection[] }>()
+const publicCollections = computed(() => props.collections.filter(c => c.is_public))
+const user = useLayeroUser()
+const { summary } = useCollector()
+const stats = ref<CollectorSummary | null>(null)
+const { uploadImage } = useImageUpload()
+const draft = reactive<CollectorSettings>({ username: null, pinned_collection_id: null, cover_url: null })
+const coverPreview = ref('')
+const coverFile = ref<File>()
+function removeCover() {
+  if (coverPreview.value) URL.revokeObjectURL(coverPreview.value)
+  coverPreview.value = ''
+  coverFile.value = undefined
+  draft.cover_url = null
+}
+function pickCover(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  removeCover()
+  coverFile.value = file
+  coverPreview.value = URL.createObjectURL(file)
+  input.value = ''
+}
+onBeforeUnmount(removeCover)
+const emit = defineEmits<{ interests: [tags: string[]]; settings: [value: CollectorSettings] }>()
+const { details, settings, interests, localInterests, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
 const draftInterests = ref<string[]>([])
+watch(settings, value => emit('settings', value))
 watch(interests, tags => emit('interests', tags))
 
 const editing = ref(false)
@@ -152,7 +205,7 @@ const error = ref('')
 const form = reactive<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
 const flags = reactive<PublicFlags>({ avatar_file: false, name: false, phone: false, email: false, website: false, about: false })
 
-const hasData = computed(() => interests.value.length > 0 || Object.values(details.value).some(v => v))
+const hasData = computed(() => !!settings.value.username || !!settings.value.cover_url || interests.value.length > 0 || Object.values(details.value).some(v => v))
 
 const initial = computed(() => details.value.name.charAt(0).toUpperCase())
 
@@ -197,6 +250,7 @@ function clearPreview() {
 onBeforeUnmount(clearPreview)
 
 function cancelEdit() {
+  removeCover()
   clearPreview()
   editing.value = false
 }
@@ -228,6 +282,8 @@ async function selectAvatar() {
 }
 
 const startEdit = () => {
+  Object.assign(draft, settings.value)
+  if (props.collections.length && !publicCollections.value.some(c => c.id === draft.pinned_collection_id)) draft.pinned_collection_id = null
   draftInterests.value = [...interests.value]
   Object.assign(form, details.value)
   form.phone = formatPhone(details.value.phone)
@@ -238,6 +294,11 @@ const startEdit = () => {
 
 const onSubmit = async () => {
   if (saving.value || preparing.value) return
+  if (!stats.value && (coverFile.value || draft.username !== settings.value.username ||
+      draft.pinned_collection_id !== settings.value.pinned_collection_id || draft.cover_url !== settings.value.cover_url)) {
+    error.value = 'Обновление обложки, адреса и закреплённой коллекции пока недоступно. Обновите страницу и повторите попытку.'
+    return
+  }
   if (form.phone && form.phone.replace(/\D/g, '').length < 11) {
     error.value = 'Введите номер телефона полностью'
     return
@@ -249,16 +310,29 @@ const onSubmit = async () => {
       form.avatar_file = await uploadAvatar(avatar.value)
       clearPreview()
     }
-    await saveDetails({ ...form }, { ...flags }, [...draftInterests.value])
+    if (coverFile.value) {
+      const url = await uploadImage(coverFile.value)
+      if (!url) throw new Error('cover')
+      removeCover()
+      draft.cover_url = url
+    }
+    await saveDetails({ ...form }, { ...flags }, [...draftInterests.value], {
+      ...draft, username: draft.username?.toLowerCase() || null
+    })
     editing.value = false
-  } catch {
-    error.value = 'Не удалось сохранить профиль. Попробуйте ещё раз.'
+  } catch (e) {
+    error.value = e instanceof Error && /unique|duplicate|23505/i.test(e.message)
+      ? 'Этот адрес уже занят. Выберите другой.'
+      : 'Не удалось сохранить профиль. Попробуйте ещё раз.'
   } finally {
     saving.value = false
   }
 }
 
-onMounted(fetchDetails)
+onMounted(async () => {
+  await fetchDetails()
+  if (user.value) stats.value = await summary(user.value.id)
+})
 </script>
 
 <style scoped>
@@ -272,6 +346,9 @@ onMounted(fetchDetails)
 }
 .profile-top .section-title { margin-bottom: 0; }
 
+.profile-cover { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: var(--radius-lg); margin-bottom: 16px; }
+select { width: 100%; padding: 14px; border: 0; border-radius: var(--radius); background: var(--surface-muted); color: var(--text); font: inherit; }
+small { color: var(--text-2); }
 .profile-form { max-width: 760px; }
 .form-grid {
   display: grid;

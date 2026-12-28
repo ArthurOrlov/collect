@@ -67,19 +67,24 @@
     <div class="items-section">
       <div class="page-header">
         <h2 class="section-title">Предметы в коллекции</h2>
-        <button v-if="isOwner" type="button" class="btn btn-primary" @click="handleAddClick">
-          <AppIcon name="plus" />
-          Добавить предмет
-        </button>
+        <div v-if="isOwner" class="page-actions">
+          <button type="button" class="btn btn-secondary" @click="handleAddClick(true)">Добавить из фото</button>
+          <button type="button" class="btn btn-primary" @click="handleAddClick(false)">
+            <AppIcon name="plus" /> Добавить предмет
+          </button>
+        </div>
       </div>
 
+      <p v-if="orderError" class="form-error" role="alert">{{ orderError }}</p>
       <div v-if="items.length === 0" class="empty">
         В этой коллекции пока нет предметов.
       </div>
 
-      <div v-else class="grid">
+      <div v-else ref="grid" class="grid" :aria-busy="moving">
         <ItemCard
-          v-for="item in items"
+          v-for="(item, i) in ordered"
+          :movable="isOwner && !!collection.item_order && ordered.length > 1"
+          @move="move(i, i + $event)"
           :key="item.id"
           :item="item"
           :editable="isOwner"
@@ -93,7 +98,10 @@
       v-if="showForm"
       :item-to-edit="itemToEdit"
       @close="closeForm"
-      @save="onSave"
+      :bulk="bulk"
+      :extended="!!collection.item_order"
+      :remaining="remaining"
+      :save="onSave"
     />
 
     <CollectionForm
@@ -134,11 +142,11 @@
 <script setup lang="ts">
 import { savedAnalysis } from '#shared/advice'
 import type { Collection } from '~/composables/useCollections'
-import type { Item } from '~/composables/useItems'
+import type { Item, ItemInput } from '~/composables/useItems'
 
 const route = useRoute()
 const { collections, recommended, fetchCollections, fetchRecommendedCollections, fetchCollectionById, updateCollection, deleteCollection } = useCollections()
-const { items, fetchItems, addItem, updateItem, deleteItem } = useItems()
+const { items, fetchItems, saveItems, deleteItem } = useItems()
 const { isPremium, fetchProfile } = useUserProfile()
 const user = useLayeroUser()
 const collection = ref<Collection | null>(null)
@@ -175,6 +183,10 @@ const isOwner = computed(() => {
   const id = user.value?.id
   return !!id && !!collection.value && collection.value.user_id === id
 })
+
+const { grid, ordered, move, moving, orderError } = useItemOrder(collection, items, isOwner)
+const bulk = ref(false)
+const remaining = computed(() => isPremium.value ? Infinity : Math.max(0, 15 - items.value.length))
 
 const initial = await usePublicRecord('collection', async id => {
   const record = await fetchCollectionById(id)
@@ -237,8 +249,9 @@ const onDeleteCollection = async () => {
   }
 }
 
-const handleAddClick = () => {
-  if (!isPremium.value && items.value.length >= 15) {
+const handleAddClick = (multiple: boolean) => {
+  bulk.value = multiple
+  if (!remaining.value) {
     showLimitModal.value = true
     return
   }
@@ -251,6 +264,7 @@ const openCreateForm = () => {
 }
 
 const openEditForm = (item: Item) => {
+  bulk.value = false
   itemToEdit.value = item
   showForm.value = true
 }
@@ -260,23 +274,10 @@ const closeForm = () => {
   itemToEdit.value = null
 }
 
-const onSave = async (data: { title: string; description: string; imageFile: File | null }) => {
-  if (!collection.value) return
-
-  let success = false
-
-  if (itemToEdit.value) {
-    success = !!(await updateItem(itemToEdit.value.id, collection.value.id, {
-      ...data,
-      currentImageUrl: itemToEdit.value.image_url
-    }))
-  } else {
-    success = !!(await addItem(collection.value.id, data))
-  }
-
-  if (success) {
-    closeForm()
-  }
+const onSave = async (rows: ItemInput[]) => {
+  if (!collection.value || !isOwner.value) throw new Error('Коллекция недоступна.')
+  if (!itemToEdit.value && rows.length > remaining.value) throw new Error('Превышен лимит предметов.')
+  await saveItems(collection.value.id, rows, itemToEdit.value?.id)
 }
 
 const onDelete = async (id: string) => {
@@ -405,7 +406,9 @@ const formatDate = (ts: string) =>
 .ai-note a { color: var(--accent-ink); text-decoration: underline; }
 .ai-error { margin: 0; font-size: 14px; color: var(--danger); }
 
-.items-section .page-header { margin-bottom: 20px; }
+.items-section .page-header { margin-bottom: 20px; flex-wrap: wrap; }
+.items-section .page-actions { flex-wrap: wrap; }
+.items-section :deep(.item-ghost) { opacity: .35; }
 .items-section .section-title { margin-bottom: 0; }
 
 @media (max-width: 700px) {

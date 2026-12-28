@@ -1,6 +1,6 @@
 <template>
   <div class="container page my">
-    <ProfileSection :extra-tags="customTags" @interests="interests = $event" />
+    <ProfileSection :extra-tags="customTags" :collections="collections" @interests="interests = $event" @settings="settings = $event" />
 
     <div class="page-header">
       <div>
@@ -36,7 +36,7 @@
 
     <div v-else class="grid">
       <CollectionCard
-        v-for="c in collections"
+        v-for="c in displayedCollections"
         :key="c.id"
         :collection="c"
       />
@@ -98,6 +98,11 @@ const canViewDirectory = ref(false)
 const { collections, recommended, addCollection, fetchCollections, fetchRecommendedCollections } = useCollections()
 const { isPremium, fetchProfile } = useUserProfile()
 const interests = ref<string[]>([])
+const settings = ref<import('~/composables/useCollector').CollectorSettings>()
+const displayedCollections = computed(() => {
+  const pin = settings.value?.pinned_collection_id
+  return [...collections.value].sort((a, b) => Number(b.id === pin) - Number(a.id === pin))
+})
 
 const showForm = ref(false)
 const showLimitModal = ref(false)
@@ -112,7 +117,7 @@ const ready = ref(false)
 const userId = computed<string | null>(() => user.value?.id ?? null)
 
 const profileUrl = computed(() =>
-  import.meta.client && userId.value ? `${window.location.origin}/u/${userId.value}` : ''
+  import.meta.client && userId.value ? window.location.origin + collectorPath(userId.value, settings.value?.username) : ''
 )
 
 const customTags = computed(() =>

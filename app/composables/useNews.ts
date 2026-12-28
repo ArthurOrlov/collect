@@ -5,6 +5,7 @@ export interface NewsItem {
   excerpt: string | null
   content: string | null
   image_url: string | null
+  extra_images?: string[]
   published: boolean
 }
 
@@ -69,7 +70,7 @@ export const useNews = () => {
   const fetchNewsById = async (id: string): Promise<NewsItem | null> => {
     const { data, error } = await db<NewsItem>('news', {
       single: true,
-      query: { select: cardFields + ',content', id: 'eq.' + id, published: 'eq.true', created_at: 'lte.now' }
+      query: { id: 'eq.' + id, published: 'eq.true', created_at: 'lte.now' }
     })
 
     if (error) throw error

@@ -1,3 +1,5 @@
+import type { CollectorSettings } from './useCollector'
+
 export interface ProfileDetails {
   avatar_file: string
   name: string
@@ -112,6 +114,7 @@ export const useUserProfile = () => {
   const isPremium = computed(() => profile.value?.role === 'premium')
 
   const details = ref(emptyDetails())
+  const settings = ref<CollectorSettings>({ username: null, cover_url: null, pinned_collection_id: null })
   const interests = ref<string[]>([])
   const localInterests = ref(false)
   const interestsKey = (id: string) => 'profile-interests:' + id
@@ -121,7 +124,7 @@ export const useUserProfile = () => {
   const fetchDetails = async () => {
     const id = userId.value
     if (!id) return
-    const { data, error } = await db<ProfileDetails & { public_fields: string[], interests?: string[] }>('profiles', {
+    const { data, error } = await db<ProfileDetails & Partial<CollectorSettings> & { public_fields: string[], interests?: string[] }>('profiles', {
       single: true,
       query: { id: 'eq.' + id }
     })
@@ -132,6 +135,11 @@ export const useUserProfile = () => {
       return
     }
     details.value = normalizeDetails(data)
+    settings.value = {
+      username: data.username ?? null,
+      cover_url: data.cover_url ?? null,
+      pinned_collection_id: data.pinned_collection_id ?? null
+    }
     publicFlags.value = normalizeFlags(data?.public_fields)
     localInterests.value = !Array.isArray(data.interests)
     interests.value = data.interests ?? []
@@ -149,7 +157,7 @@ export const useUserProfile = () => {
     detailsLoaded.value = true
   }
 
-  const saveDetails = async (value: ProfileDetails, flags: PublicFlags, tags: string[]) => {
+  const saveDetails = async (value: ProfileDetails, flags: PublicFlags, tags: string[], next: CollectorSettings) => {
     const id = userId.value
     if (!id) throw new Error('Login required')
     const clean = normalizeDetails(value)
@@ -157,6 +165,9 @@ export const useUserProfile = () => {
       method: 'PATCH',
       single: true,
       body: {
+        ...(next.username !== settings.value.username && { username: next.username }),
+        ...(next.cover_url !== settings.value.cover_url && { cover_url: next.cover_url }),
+        ...(next.pinned_collection_id !== settings.value.pinned_collection_id && { pinned_collection_id: next.pinned_collection_id }),
         ...clean, avatar_file: clean.avatar_file || null, public_fields: flagsToList(flags),
         ...(!localInterests.value && { interests: tags })
       },
@@ -174,6 +185,7 @@ export const useUserProfile = () => {
     } else {
       try { localStorage.removeItem(interestsKey(id)) } catch {}
     }
+    settings.value = { ...next }
     interests.value = tags
     details.value = clean
     publicFlags.value = { ...flags }
@@ -185,6 +197,7 @@ export const useUserProfile = () => {
     fetchProfile,
     loading,
     details,
+    settings,
     interests,
     localInterests,
     publicFlags,

@@ -1,55 +1,29 @@
 <template>
-  <div class="overlay" @click="$emit('close')" @keydown.esc="$emit('close')">
-    <img
-      :src="imageUrl"
-      alt="Фото"
-      class="full-image"
-      @click.stop
-    />
-    <button type="button" class="close-btn" aria-label="Закрыть" @click="$emit('close')">✕</button>
-  </div>
+  <dialog ref="dialog" :aria-label="title" @close="$emit('close')" @click.self="dialog?.close()"
+    @keydown.left.prevent="$emit('step', -1)" @keydown.right.prevent="$emit('step', 1)">
+    <img :src="images[index]" :alt="title" />
+    <button class="close" type="button" aria-label="Закрыть" autofocus @click="dialog?.close()">×</button>
+    <template v-if="images.length > 1">
+      <button class="prev" type="button" aria-label="Предыдущее фото" @click="$emit('step', -1)">‹</button>
+      <button class="next" type="button" aria-label="Следующее фото" @click="$emit('step', 1)">›</button>
+    </template>
+    <p aria-live="polite">{{ title }} · {{ index + 1 }} / {{ images.length }}</p>
+  </dialog>
 </template>
-
 <script setup lang="ts">
-defineProps<{ imageUrl: string }>()
-defineEmits<{ close: [] }>()
+defineProps<{ images: string[]; index: number; title: string }>()
+defineEmits<{ close: []; step: [delta: number] }>()
+const dialog = ref<HTMLDialogElement>()
+onMounted(() => dialog.value?.showModal())
 </script>
-
 <style scoped>
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(245, 248, 243, 0.96);
-  cursor: zoom-out;
-}
-.full-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: var(--radius);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  cursor: default;
-}
-.close-btn {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  font-size: 13px;
-  color: var(--text-2);
-  transition: background .15s;
-}
-.close-btn:hover { background: var(--surface-muted); }
+:global(body:has(dialog[open])) { overflow: hidden; }
+dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: none; background: #101512f7; color: white; }
+dialog[open] { display: grid; place-items: center; }
+dialog img { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 116px); object-fit: contain; }
+button { position: absolute; border: none; background: #ffffffdf; color: #17241a; border-radius: 50%; width: 44px; height: 44px; font-size: 28px; line-height: 1; }
+.close { top: 12px; right: 12px; }
+.prev { left: 12px; }
+.next { right: 12px; }
+p { position: absolute; bottom: 20px; max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

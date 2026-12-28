@@ -1,29 +1,23 @@
 <template>
   <div class="item-card">
-    <div class="media item-image" :class="{ zoomable: item.image_url }" @click="openImage">
-      <CardImage
-        v-if="item.image_url"
-        :src="item.image_url"
-        :alt="item.title"
-      />
-      <ImagePlaceholder v-else />
-    </div>
+    <PhotoGallery v-if="item.image_url" class="item-image" :images="photoUrls(item)" :title="item.title" />
+    <div v-else class="media item-image"><ImagePlaceholder /></div>
 
     <div class="item-body">
       <h3>{{ item.title }}</h3>
+      <div v-if="item.labels?.length" class="tag-list">
+        <span v-for="label in item.labels" :key="label" class="tag">{{ label }}</span>
+      </div>
       <p v-if="item.description">{{ item.description }}</p>
     </div>
 
     <div v-if="editable" class="item-actions">
+      <button v-if="movable" type="button" class="grip" aria-label="Переместить карточку" title="Перетащите или используйте стрелки"
+        @keydown.left.prevent="emit('move', -1)" @keydown.up.prevent="emit('move', -1)"
+        @keydown.right.prevent="emit('move', 1)" @keydown.down.prevent="emit('move', 1)">⠿</button>
       <button type="button" class="action" @click="$emit('edit', item)">Изменить</button>
       <button type="button" class="action danger" @click="isConfirmOpen = true">Удалить</button>
     </div>
-
-    <ImageModal
-      v-if="isImageOpen && item.image_url"
-      :image-url="item.image_url"
-      @close="isImageOpen = false"
-    />
 
     <ConfirmModal
       v-if="isConfirmOpen"
@@ -36,18 +30,14 @@
 <script setup lang="ts">
 import type { Item } from '~/composables/useItems'
 
-const props = defineProps<{ item: Item; editable?: boolean }>()
+defineProps<{ item: Item; editable?: boolean; movable?: boolean }>()
 const emit = defineEmits<{
+  move: [delta: number]
   edit: [item: Item]
   delete: [id: string]
 }>()
 
-const isImageOpen = ref(false)
 const isConfirmOpen = ref(false)
-
-const openImage = () => {
-  if (props.item.image_url) isImageOpen.value = true
-}
 
 const handleConfirmDelete = () => {
   emit('delete', props.item.id)
@@ -66,10 +56,8 @@ const handleConfirmDelete = () => {
 }
 
 .item-image { aspect-ratio: 4 / 3; }
-.item-image.zoomable { cursor: zoom-in; }
-.item-image img { transition: opacity .2s; }
-.item-image.zoomable:hover img { opacity: .92; }
-
+.tag-list { margin: 8px 0; }
+.grip { touch-action: none; cursor: grab; padding: 8px 12px; background: transparent; color: var(--text-2); border: none; font-size: 20px; }
 .item-body {
   flex: 1;
   padding: 14px 16px 16px;

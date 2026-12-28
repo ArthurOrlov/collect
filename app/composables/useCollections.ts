@@ -6,6 +6,7 @@ export interface Collection {
   created_at: string
   user_id: string
   is_public: boolean
+  item_order?: string[]
   tags: string[]
 }
 

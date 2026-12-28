@@ -1,5 +1,6 @@
 <template>
   <div class="container page">
+    <img v-if="stats?.cover_url" class="profile-cover" :src="stats.cover_url" alt="Обложка профиля" />
     <div class="profile-head">
       <span class="avatar">
         <ProfileAvatar :file="details.avatar_file" />
@@ -7,6 +8,7 @@
 
       <div class="profile-info">
         <h1>{{ details.name || `Коллекционер #${shortId}` }}</h1>
+        <p v-if="stats?.username">@{{ stats.username }}</p>
         <p>
           {{ countLabel }}
           <template v-if="isOwner"> · это ваш профиль</template>
@@ -30,6 +32,10 @@
 
       <div class="profile-actions">
         <NuxtLink v-if="isOwner" to="/my" class="btn btn-secondary">Мои коллекции</NuxtLink>
+        <button v-else-if="stats" type="button" class="btn btn-secondary" :disabled="pending" :aria-pressed="stats.subscribed" @click="toggleFollow">
+          {{ stats.subscribed ? 'Отписаться' : 'Подписаться' }}
+        </button>
+        <p v-if="failed" class="form-error" role="alert">Не удалось изменить подписку.</p>
         <button type="button" class="btn btn-primary" @click="showShare = true">
           <AppIcon name="share" />
           Поделиться
@@ -37,13 +43,18 @@
       </div>
     </div>
 
+    <CollectorStats v-if="stats" :stats="stats" :collections="collections.length" />
+    <section v-if="pinned" class="pinned">
+      <h2 class="section-title">Закреплённая коллекция</h2>
+      <div class="grid"><CollectionCard :collection="pinned" /></div>
+    </section>
     <div v-if="collections.length === 0" class="empty">
       У этого коллекционера пока нет публичных коллекций.
     </div>
 
-    <div v-else class="grid">
+    <div v-else-if="otherCollections.length" class="grid">
       <CollectionCard
-        v-for="c in collections"
+        v-for="c in otherCollections"
         :key="c.id"
         :collection="c"
       />
@@ -61,12 +72,15 @@
 import type { Collection } from '~/composables/useCollections'
 import type { ProfileDetails } from '~/composables/useUserProfile'
 
+definePageMeta({ alias: ['/@:id'] })
 const route = useRoute()
+const byName = route.path.startsWith('/@')
+const { summary, follow } = useCollector()
 const user = useLayeroUser()
 const db = useLayeroData()
 const { fetchPublicCollectionsByUser } = useCollections()
 
-const profileId = computed(() => String(route.params.id ?? ''))
+const profileId = ref('')
 const shortId = computed(() => profileId.value.slice(0, 4))
 
 const collections = ref<Collection[]>([])
@@ -86,7 +100,7 @@ const isOwner = computed(() => {
 })
 
 const profileUrl = computed(() =>
-  import.meta.client ? `${window.location.origin}/u/${profileId.value}` : ''
+  import.meta.client ? window.location.origin + collectorPath(profileId.value, stats.value?.username) : ''
 )
 
 const countLabel = computed(() => {
@@ -98,13 +112,35 @@ const countLabel = computed(() => {
   return `${n} публичных коллекций`
 })
 
-const profile = await usePublicRecord('profile', async id => {
+const profile = await usePublicRecord('profile', async key => {
+  const stats = byName ? await summary(null, key) : await summary(key)
+  if (byName && !stats) return null
+  const id = stats?.id ?? key
   const [list, publicDetails] = await Promise.all([
     fetchPublicCollectionsByUser(id),
     fetchPublicProfile(db, id)
   ])
-  return publicDetails || list.length ? { list, publicDetails } : null
+  return publicDetails || list.length ? { id, list, publicDetails, stats } : null
 })
+profileId.value = profile.id
+const stats = ref(profile.stats)
+const pinned = computed(() => collections.value.find(c => c.id === stats.value?.pinned_collection_id))
+const otherCollections = computed(() => collections.value.filter(c => c !== pinned.value))
+const pending = ref(false)
+const failed = ref(false)
+async function toggleFollow() {
+  if (!user.value) return navigateTo({ path: '/login', query: { next: route.fullPath } })
+  if (!stats.value || pending.value || isOwner.value) return
+  pending.value = true
+  failed.value = false
+  try {
+    stats.value = await follow(profileId.value, !stats.value.subscribed)
+  } catch {
+    failed.value = true
+  } finally {
+    pending.value = false
+  }
+}
 collections.value = profile.list
 if (profile.publicDetails) details.value = profile.publicDetails
 
@@ -112,16 +148,19 @@ usePageSeo(() => {
   const person = details.value.name || 'Коллекционер #' + shortId.value
   return {
     type: 'ProfilePage',
+    path: collectorPath(profileId.value, stats.value?.username),
     person,
     title: person + ' — lil collect',
     description: details.value.about || person + ' · ' + countLabel.value + ' на lil collect. ' + collections.value.slice(0, 3).map(c => c.title).join(', '),
-    image: collections.value.find(c => c.image_url)?.image_url,
+    image: stats.value?.cover_url || collections.value.find(c => c.image_url)?.image_url,
     noindex: !collections.value.length
   }
 })
 </script>
 
 <style scoped>
+.profile-cover { display: block; width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: var(--radius-xl); margin-bottom: 16px; }
+.pinned { margin-bottom: 32px; }
 .profile-head {
   display: flex;
   align-items: center;

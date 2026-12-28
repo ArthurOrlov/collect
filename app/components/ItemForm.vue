@@ -1,86 +1,91 @@
 <template>
-  <div class="modal-overlay" @click.self="emit('close')" @keydown.esc="emit('close')">
+  <div class="modal-overlay" @click.self="close" @keydown.esc="close">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="item-form-title">
       <h2 id="item-form-title" class="modal-title">
-        {{ itemToEdit ? 'Редактировать предмет' : 'Новый предмет' }}
+        {{ bulk ? 'Предметы из фотографий' : itemToEdit ? 'Редактировать предмет' : 'Новый предмет' }}
       </h2>
 
       <form @submit.prevent="onSubmit">
-        <label class="field">
-          <span class="field-label">Название *</span>
-          <input v-model="title" type="text" required placeholder="Например, Марка 1990 года" />
-        </label>
+        <fieldset :disabled="saving">
+          <label v-if="!bulk" class="field">
+            <span class="field-label">Название *</span>
+            <input v-model="title" type="text" required pattern=".*\S.*" placeholder="Например, Марка 1990 года" />
+          </label>
 
-        <label class="field">
-          <span class="field-label">Описание</span>
-          <textarea v-model="description" rows="3" placeholder="Состояние, особенности" />
-        </label>
+          <label v-if="!bulk" class="field">
+            <span class="field-label">Описание</span>
+            <textarea v-model="description" rows="3" placeholder="Состояние, особенности" />
+          </label>
 
-        <label class="field">
-          <span class="field-label">Фото</span>
-          <input type="file" accept="image/*" @change="onFile" />
-        </label>
-
-        <div v-if="imagePreview" class="preview">
-          <NuxtImg :src="imagePreview" alt="Предпросмотр" />
-          <button type="button" class="preview-remove" aria-label="Убрать фото" @click="handleRemoveImage">✕</button>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" @click="emit('close')">Отмена</button>
-          <button type="submit" class="btn btn-primary" :disabled="isSaving">
-            {{ isSaving ? 'Сохранение...' : 'Сохранить' }}
-          </button>
-        </div>
+          <PhotoPicker v-model="photos" :bulk="bulk" :limit="bulk ? remaining : 10" />
+          <div class="marks">
+            <label v-for="label in ['Есть дубль', 'Ищу', 'Готов обменять']" :key="label" class="checkbox">
+              <input v-model="labels" type="checkbox" :value="label" /> {{ label }}
+            </label>
+          </div>
+          <small v-if="bulk">Отметки применятся ко всем выбранным предметам.</small>
+          <p v-if="progress" role="status">{{ progress }}</p>
+          <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" @click="close">Отмена</button>
+            <button type="submit" class="btn btn-primary" :disabled="bulk && !photos.length">
+              {{ saving ? 'Сохранение…' : bulk ? 'Добавить (' + photos.length + ')' : 'Сохранить' }}
+            </button>
+          </div>
+        </fieldset>
       </form>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Item } from '~/composables/useItems'
-
+import type { Item, ItemInput } from '~/composables/useItems'
 const props = defineProps<{
   itemToEdit?: Item | null
+  extended: boolean
+  bulk: boolean
+  remaining: number
+  save: (rows: ItemInput[]) => Promise<void>
 }>()
-
-const emit = defineEmits<{
-  close: []
-  save: [data: { title: string; description: string; imageFile: File | null; removeImage: boolean }]
-}>()
-
-const title = ref(props.itemToEdit?.title || '')
-const description = ref(props.itemToEdit?.description || '')
-const imageFile = ref<File | null>(null)
-const imagePreview = ref<string | null>(props.itemToEdit?.image_url || null)
-const removeImageFlag = ref(false)
-const isSaving = ref(false)
-
-const onFile = (e: Event) => {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  imageFile.value = file
-  removeImageFlag.value = false
-  const reader = new FileReader()
-  reader.onload = () => { imagePreview.value = reader.result as string }
-  reader.readAsDataURL(file)
+const emit = defineEmits<{ close: [] }>()
+const { photos, upload, progress } = usePhotos(props.itemToEdit)
+const title = ref(props.itemToEdit?.title ?? '')
+const description = ref(props.itemToEdit?.description ?? '')
+const labels = ref([...(props.itemToEdit?.labels ?? [])])
+const saving = ref(false)
+const error = ref('')
+function close() {
+  if (!saving.value) emit('close')
 }
-
-const handleRemoveImage = () => {
-  imageFile.value = null
-  imagePreview.value = null
-  removeImageFlag.value = true
-}
-
-const onSubmit = () => {
-  if (!title.value.trim() || isSaving.value) return
-  isSaving.value = true
-
-  emit('save', {
-    title: title.value,
-    description: description.value,
-    imageFile: imageFile.value,
-    removeImage: removeImageFlag.value
-  })
+async function onSubmit() {
+  if (saving.value || (props.bulk && (!photos.value.length || photos.value.length > props.remaining))) return
+  if (!props.extended && (labels.value.length || (!props.bulk && photos.value.length > 1))) {
+    error.value = 'Галереи и отметки пока недоступны. Можно сохранить предмет с одним фото без отметок.'
+    return
+  }
+  saving.value = true
+  error.value = ''
+  try {
+    const urls = await upload()
+    const marks = labels.value.length || props.itemToEdit?.labels ? { labels: labels.value } : {}
+    const rows = props.bulk
+      ? urls.map((image_url, i) => ({ title: photos.value[i]!.title.trim(), description: '', image_url, ...marks }))
+      : [{
+          title: title.value.trim(), description: description.value.trim(), image_url: urls[0] ?? null,
+          ...(urls.length > 1 || props.itemToEdit?.extra_images ? { extra_images: urls.slice(1) } : {}), ...marks
+        }]
+    await props.save(rows)
+    emit('close')
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Не удалось сохранить предметы.'
+  } finally {
+    saving.value = false
+  }
 }
 </script>
+<style scoped>
+fieldset { padding: 0; border: 0; min-width: 0; }
+.marks, .modal-actions { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.checkbox { margin: 0; font-size: 14px; }
+small, [role=status] { display: block; margin-top: 10px; color: var(--text-2); }
+</style>

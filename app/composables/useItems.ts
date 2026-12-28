@@ -4,8 +4,12 @@ export interface Item {
   title: string
   description: string
   image_url: string | null
+  extra_images?: string[]
+  labels?: string[]
   created_at: string
 }
+
+export type ItemInput = Pick<Item, 'title' | 'description' | 'image_url' | 'extra_images' | 'labels'>
 
 export const useItems = () => {
   const db = useLayeroData()
@@ -13,7 +17,7 @@ export const useItems = () => {
 
   const fetchItems = async (collectionId: string, strict = false) => {
     const { data, error } = await db<Item[]>('items', {
-      query: { collection_id: 'eq.' + collectionId, order: 'created_at.desc' }
+      query: { collection_id: 'eq.' + collectionId, order: 'created_at.desc,id.desc' }
     })
 
     if (error) {
@@ -24,79 +28,15 @@ export const useItems = () => {
     items.value = data || []
   }
 
-  const { uploadImage } = useImageUpload()
-
-  const addItem = async (
-    collectionId: string,
-    data: { title: string; description: string; imageFile: File | null }
-  ) => {
-    let imageUrl = null
-
-    if (data.imageFile) {
-      imageUrl = await uploadImage(data.imageFile)
-      if (!imageUrl) return null
-    }
-
-    const { data: inserted, error } = await db<Item>('items', {
-      method: 'POST',
-      body: [
-        {
-          collection_id: collectionId,
-          title: data.title,
-          description: data.description,
-          image_url: imageUrl
-        }
-      ],
+  async function saveItems(collectionId: string, rows: ItemInput[], itemId?: string) {
+    const { error, data } = await db<Item>('items', {
+      method: itemId ? 'PATCH' : 'POST',
+      query: itemId ? { id: 'eq.' + itemId, collection_id: 'eq.' + collectionId } : undefined,
+      body: itemId ? rows[0] : rows.map(row => ({ ...row, collection_id: collectionId })),
       single: true
     })
-
-    if (error) {
-      console.error('Ошибка вставки предмета:', error.message)
-      return null
-    }
-
+    if (error || !data) throw new Error('Не удалось сохранить предметы. Проверьте подключение и повторите попытку.')
     await fetchItems(collectionId)
-    return inserted
-  }
-
-  const updateItem = async (
-    id: string,
-    collectionId: string,
-    data: {
-      title: string
-      description: string
-      imageFile: File | null
-      currentImageUrl: string | null
-      removeImage?: boolean
-    }
-  ) => {
-    let imageUrl = data.currentImageUrl
-
-    if (data.removeImage) {
-      imageUrl = null
-    } else if (data.imageFile) {
-      const newImageUrl = await uploadImage(data.imageFile)
-      if (!newImageUrl) return null
-      imageUrl = newImageUrl
-    }
-
-    const { error } = await db<Item>('items', {
-      method: 'PATCH',
-      body: {
-        title: data.title,
-        description: data.description,
-        image_url: imageUrl
-      },
-      query: { id: 'eq.' + id }
-    })
-
-    if (error) {
-      console.error('Ошибка обновления предмета:', error.message)
-      return null
-    }
-
-    await fetchItems(collectionId)
-    return true
   }
 
   const deleteItem = async (id: string, collectionId: string) => {
@@ -114,8 +54,7 @@ export const useItems = () => {
   return {
     items,
     fetchItems,
-    addItem,
-    updateItem,
+    saveItems,
     deleteItem
   }
 }
