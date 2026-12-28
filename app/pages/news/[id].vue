@@ -5,11 +5,8 @@
       Все новости
     </NuxtLink>
 
-    <div v-if="!loaded" class="empty">Загрузка...</div>
-    <div v-else-if="!article" class="empty">Новость не найдена.</div>
-
-    <article v-else class="article">
-      <time class="date" :datetime="article.created_at">{{ formatNewsDate(article.created_at) }}</time>
+    <article class="article">
+      <time class="date" :datetime="article.created_at">{{ formatNewsDate(article.created_at, 'Europe/Moscow') }}</time>
       <h1>{{ article.title }}</h1>
       <p v-if="article.excerpt" class="lead">{{ article.excerpt }}</p>
 
@@ -23,20 +20,17 @@
 </template>
 
 <script setup lang="ts">
-import type { NewsItem } from '~/composables/useNews'
-
 const route = useRoute()
 const { fetchNewsById } = useNews()
 
-const article = ref<NewsItem | null>(null)
-const loaded = ref(false)
-
-useHead(() => ({ title: `${article.value?.title ?? 'Новость'} — lil collect` }))
-
-onMounted(async () => {
-  article.value = await fetchNewsById(String(route.params.id))
-  loaded.value = true
-})
+const article = await usePublicRecord('article', fetchNewsById)
+usePageSeo(() => ({
+  type: 'NewsArticle',
+  title: article.title + ' — lil collect',
+  description: article.excerpt?.trim() || article.content?.trim() || article.title,
+  image: article.image_url,
+  published: article.created_at
+}))
 </script>
 
 <style scoped>

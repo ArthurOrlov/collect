@@ -11,12 +11,13 @@ export const useItems = () => {
   const db = useLayeroData()
   const items = ref<Item[]>([])
 
-  const fetchItems = async (collectionId: string) => {
+  const fetchItems = async (collectionId: string, strict = false) => {
     const { data, error } = await db<Item[]>('items', {
       query: { collection_id: 'eq.' + collectionId, order: 'created_at.desc' }
     })
 
     if (error) {
+      if (strict) throw error
       console.error('Ошибка загрузки предметов:', error.message)
       return
     }

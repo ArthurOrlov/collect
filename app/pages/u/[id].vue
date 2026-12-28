@@ -7,7 +7,7 @@
 
       <div class="profile-info">
         <h1>{{ details.name || `Коллекционер #${shortId}` }}</h1>
-        <p v-if="loaded">
+        <p>
           {{ countLabel }}
           <template v-if="isOwner"> · это ваш профиль</template>
         </p>
@@ -21,7 +21,7 @@
             <AppIcon name="mail" />
             {{ details.email }}
           </a>
-          <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="noopener noreferrer">
+          <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="ugc noopener noreferrer">
             <AppIcon name="globe" />
             {{ details.website }}
           </a>
@@ -37,9 +37,7 @@
       </div>
     </div>
 
-    <div v-if="!loaded" class="empty">Загрузка...</div>
-
-    <div v-else-if="collections.length === 0" class="empty">
+    <div v-if="collections.length === 0" class="empty">
       У этого коллекционера пока нет публичных коллекций.
     </div>
 
@@ -73,7 +71,6 @@ const shortId = computed(() => profileId.value.slice(0, 4))
 
 const collections = ref<Collection[]>([])
 const details = ref<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
-const loaded = ref(false)
 
 const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
 
@@ -101,16 +98,26 @@ const countLabel = computed(() => {
   return `${n} публичных коллекций`
 })
 
-useHead(() => ({ title: `${details.value.name || `Коллекционер #${shortId.value}`} — lil collect` }))
-
-onMounted(async () => {
+const profile = await usePublicRecord('profile', async id => {
   const [list, publicDetails] = await Promise.all([
-    fetchPublicCollectionsByUser(profileId.value),
-    fetchPublicProfile(db, profileId.value)
+    fetchPublicCollectionsByUser(id),
+    fetchPublicProfile(db, id)
   ])
-  collections.value = list
-  details.value = publicDetails
-  loaded.value = true
+  return publicDetails || list.length ? { list, publicDetails } : null
+})
+collections.value = profile.list
+if (profile.publicDetails) details.value = profile.publicDetails
+
+usePageSeo(() => {
+  const person = details.value.name || 'Коллекционер #' + shortId.value
+  return {
+    type: 'ProfilePage',
+    person,
+    title: person + ' — lil collect',
+    description: details.value.about || person + ' · ' + countLabel.value + ' на lil collect. ' + collections.value.slice(0, 3).map(c => c.title).join(', '),
+    image: collections.value.find(c => c.image_url)?.image_url,
+    noindex: !collections.value.length
+  }
 })
 </script>
 

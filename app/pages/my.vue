@@ -87,7 +87,7 @@
 <script setup lang="ts">
 import type { Collection } from '~/composables/useCollections'
 
-useHead({ title: 'Мои коллекции — lil collect' })
+useSeoMeta({ title: 'Мои коллекции — lil collect', robots: 'noindex, nofollow' })
 
 const route = useRoute()
 const router = useRouter()

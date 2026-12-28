@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'ru' },
-      title: 'lil collect — место, где коллекции живут красиво',
+      title: 'lil collect — красивая жизнь коллекций',
       meta: [
         {
           name: 'description',
@@ -43,6 +43,7 @@ export default defineNuxtConfig({
     deepseekApiKey: '',
     serviceLayeroKey: '',
     public: {
+      siteUrl: 'https://lil-collect.ru',
       layeroUrl: process.env.VITE_LAYERO_DATA_URL || process.env.NEXT_PUBLIC_LAYERO_DATA_URL || '',
       layeroKey: process.env.VITE_LAYERO_DATA_KEY || process.env.NEXT_PUBLIC_LAYERO_DATA_KEY || '',
       cloudinaryCloud: '',
@@ -53,6 +54,7 @@ export default defineNuxtConfig({
     }
   },
   routeRules: {
+    '/api/**': { headers: { 'X-Robots-Tag': 'noindex' } },
     '/my': { prerender: false },
     '/collections/**': { prerender: false },
     '/profile': { prerender: false },

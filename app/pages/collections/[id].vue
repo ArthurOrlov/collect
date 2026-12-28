@@ -21,6 +21,7 @@
           </span>
         </div>
 
+        <NuxtLink v-if="collection.is_public" :to="'/u/' + collection.user_id">Профиль коллекционера</NuxtLink>
         <p class="date">Создано {{ formatDate(collection.created_at) }}</p>
 
         <div class="header-actions">
@@ -128,11 +129,6 @@
     />
   </div>
 
-  <div v-else class="container page">
-    <div class="empty">
-      {{ loaded ? 'Коллекция не найдена' : 'Загрузка...' }}
-    </div>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -155,7 +151,6 @@ const showDeleteConfirm = ref(false)
 const deleting = ref(false)
 const itemToEdit = ref<Item | null>(null)
 
-const loaded = ref(false)
 
 const shareUrl = computed(() =>
   import.meta.client && collection.value ? `${window.location.origin}/collections/${collection.value.id}` : ''
@@ -181,28 +176,29 @@ const isOwner = computed(() => {
   return !!id && !!collection.value && collection.value.user_id === id
 })
 
-useSeoMeta({
-  title: () => collection.value ? `${collection.value.title} — lil collect` : 'Коллекция — lil collect',
-  description: () => collection.value?.description || 'Коллекция на lil collect',
-  ogTitle: () => collection.value?.title,
-  ogDescription: () => collection.value?.description,
-  ogImage: () => collection.value?.image_url || 'https://lil-collect.ru/og-default.png',
-  ogType: 'website',
-  twitterCard: 'summary_large_image'
+const initial = await usePublicRecord('collection', async id => {
+  const record = await fetchCollectionById(id)
+  if (!record || (!record.is_public && record.user_id !== user.value?.id)) return null
+  await fetchItems(id, true)
+  return { record, items: items.value }
+})
+collection.value = initial.record
+items.value = initial.items
+
+usePageSeo(() => {
+  const c = collection.value
+  if (!c?.is_public) return { title: 'Моя коллекция — lil collect', description: 'Личная коллекция', noindex: true }
+  return {
+    type: 'CollectionPage',
+    title: c.title + ' — lil collect',
+    description: c.description?.trim() || 'Коллекция «' + c.title + '» на lil collect. ' + items.value.slice(0, 5).map(item => item.title).join(', '),
+    image: c.image_url || items.value[0]?.image_url
+  }
 })
 
 onMounted(async () => {
-  await fetchProfile()
-  const id = route.params.id as string
-  collection.value = await fetchCollectionById(id)
-  loaded.value = true
-
-  if (collection.value) {
-    await fetchItems(id)
-    if (isOwner.value) {
-      await Promise.all([fetchCollections(), fetchRecommendedCollections(), restoreAdvice(id)])
-    }
-  }
+  if (!isOwner.value) return
+  await Promise.all([fetchProfile(), fetchCollections(), fetchRecommendedCollections(), restoreAdvice(initial.record.id)])
 })
 
 const onSaveCollection = async (data: {
@@ -329,7 +325,7 @@ async function generateAdvice() {
 
 const formatDate = (ts: string) =>
   new Date(ts).toLocaleDateString('ru-RU', {
-    day: 'numeric', month: 'long', year: 'numeric',
+    timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', year: 'numeric',
   })
 </script>
 

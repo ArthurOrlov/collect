@@ -306,6 +306,7 @@ html.no-scroll body { overflow: hidden; }
 }
 
 input[type="text"],
+input[type="search"],
 input[type="email"],
 input[type="tel"],
 input[type="password"],
@@ -329,6 +330,7 @@ textarea {
 input::placeholder,
 textarea::placeholder { color: var(--text-3); }
 input[type="text"]:focus,
+input[type="search"]:focus,
 input[type="email"]:focus,
 input[type="tel"]:focus,
 input[type="password"]:focus,

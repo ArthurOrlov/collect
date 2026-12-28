@@ -44,15 +44,14 @@
 </template>
 
 <script setup lang="ts">
-import type { NewsItem } from '~/composables/useNews'
+import type { NewsSummary } from '~/composables/useNews'
 
-useHead({ title: 'Все новости — lil collect' })
 const route = useRoute()
 const router = useRouter()
 const { fetchNewsYears, fetchNewsPage } = useNews()
 const years = ref<number[]>([])
 const yearsError = ref(false)
-const items = ref<NewsItem[]>([])
+const items = ref<NewsSummary[]>([])
 const total = ref(0)
 const pending = ref(true)
 const failed = ref(false)
@@ -82,9 +81,9 @@ const pages = computed(() => {
   return result
 })
 const groups = computed(() => {
-  const byYear = new Map<number, NewsItem[]>()
+  const byYear = new Map<number, NewsSummary[]>()
   for (const article of items.value) {
-    const y = new Date(article.created_at).getFullYear()
+    const y = newsYear(article.created_at)
     if (!byYear.has(y)) byYear.set(y, [])
     byYear.get(y)!.push(article)
   }
@@ -121,10 +120,27 @@ async function load() {
   }
 }
 
-onMounted(() => {
-  loadYears()
-  load()
+const { data: archive, error } = await useAsyncData('archive:' + year.value + ':' + page.value, async () => {
+  const [result, dates] = await Promise.all([
+    fetchNewsPage(page.value, year.value),
+    fetchNewsYears().catch(() => null)
+  ])
+  return { ...result, dates }
 })
+if (error.value || !archive.value) throw createError({ statusCode: 503, fatal: true })
+items.value = archive.value.items
+total.value = archive.value.total
+years.value = archive.value.dates ?? []
+yearsError.value = !archive.value.dates
+pending.value = false
+if (page.value > pageCount.value) await navigateTo(pageLink(pageCount.value), { redirectCode: 302, replace: true })
+
+usePageSeo(() => ({
+  type: 'CollectionPage',
+  title: 'Новости коллекционеров' + (year.value ? ' за ' + year.value + ' год' : '') + (page.value > 1 ? ' · страница ' + page.value : '') + ' — lil collect',
+  description: 'Новости мира коллекционирования и обновления lil collect. ' + items.value.slice(0, 3).map(a => a.title).join('. '),
+  noindex: failed.value || (!!year.value && !items.value.length)
+}))
 watch([year, page], () => {
   window.scrollTo(0, 0)
   load()

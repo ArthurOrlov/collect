@@ -67,5 +67,5 @@
 
 <script setup lang="ts">
 const { public: { operatorName, operatorEmail } } = useRuntimeConfig()
-useHead({ title: 'Пользовательское соглашение — lil collect' })
+usePageSeo(() => ({ title: 'Пользовательское соглашение — lil collect', description: 'Условия использования lil collect, правила публикации коллекций и права участников сервиса.' }))
 </script>

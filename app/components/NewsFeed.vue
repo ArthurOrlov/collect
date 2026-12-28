@@ -1,7 +1,6 @@
 <template>
   <div class="feed">
-    <div v-if="!loaded" class="empty">Загрузка...</div>
-    <div v-else-if="items.length === 0" class="empty">Пока нет новостей.</div>
+    <div v-if="items.length === 0" class="empty">Пока нет новостей.</div>
 
     <template v-else>
       <div ref="scroller" class="scroller" @scroll.passive="update">
@@ -27,12 +26,9 @@
 </template>
 
 <script setup lang="ts">
-import type { NewsItem } from '~/composables/useNews'
-
 const { fetchLatestNews } = useNews()
 
-const items = ref<NewsItem[]>([])
-const loaded = ref(false)
+const { data: items } = await useAsyncData('latest-news', () => fetchLatestNews(), { default: () => [] })
 const scroller = ref<HTMLElement | null>(null)
 const atStart = ref(true)
 const atEnd = ref(true)
@@ -50,12 +46,7 @@ const scrollBy = (dir: 1 | -1) => {
   el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' })
 }
 
-onMounted(async () => {
-  items.value = await fetchLatestNews()
-  loaded.value = true
-  await nextTick()
-  update()
-})
+onMounted(update)
 </script>
 
 <style scoped>

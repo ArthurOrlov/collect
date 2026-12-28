@@ -6,7 +6,7 @@
     </div>
 
     <div class="card-body">
-      <time class="card-date" :datetime="item.created_at">{{ formatNewsDate(item.created_at) }}</time>
+      <time class="card-date" :datetime="item.created_at">{{ formatNewsDate(item.created_at, 'Europe/Moscow') }}</time>
       <h3>{{ item.title }}</h3>
       <p v-if="item.excerpt">{{ item.excerpt }}</p>
     </div>
@@ -14,9 +14,9 @@
 </template>
 
 <script setup lang="ts">
-import type { NewsItem } from '~/composables/useNews'
+import type { NewsSummary } from '~/composables/useNews'
 
-defineProps<{ item: NewsItem; archiveQuery?: { year?: string; page?: string } }>()
+defineProps<{ item: NewsSummary; archiveQuery?: { year?: string; page?: string } }>()
 </script>
 
 <style scoped>

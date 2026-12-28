@@ -295,6 +295,16 @@
 <script setup lang="ts">
 const user = useLayeroUser()
 const { recommended, fetchRecommendedCollections } = useCollections()
+usePageSeo(() => ({
+  type: 'WebSite',
+  title: 'lil collect — красивая жизнь коллекций',
+  description: 'Создайте онлайн-коллекцию с фото и описаниями предметов, находите коллекционеров по интересам и узнавайте у ИИ-помощника, чего не хватает до полного комплекта.'
+}))
+const { data: featured } = await useAsyncData('featured-collections', async () => {
+  await fetchRecommendedCollections(4)
+  return recommended.value
+})
+recommended.value = featured.value ?? []
 const { target } = useLandingNav()
 
 const names = ['top', 'about', 'features', 'assistant', 'share', 'search', 'examples', 'news', 'start']
@@ -322,7 +332,7 @@ const startLink = computed(() =>
 )
 
 const community = computed(() => recommended.value.slice(0, 4))
-const hasCommunity = computed(() => recommended.value.length >= 4)
+const hasCommunity = computed(() => recommended.value.length > 0)
 
 const slots = Array.from({ length: 42 }, (_, i) => i >= 39)
 
@@ -459,7 +469,6 @@ onMounted(() => {
   deckEl.value?.addEventListener('wheel', onWheel, { passive: false })
   window.addEventListener('keydown', onKey)
 
-  fetchRecommendedCollections(20)
 
   if (target.value) {
     jump(target.value)

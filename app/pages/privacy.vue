@@ -90,5 +90,5 @@
 
 <script setup lang="ts">
 const { public: { operatorName, operatorEmail } } = useRuntimeConfig()
-useHead({ title: 'Политика конфиденциальности — lil collect' })
+usePageSeo(() => ({ title: 'Политика конфиденциальности — lil collect', description: 'Как lil collect обрабатывает и защищает персональные данные, какие сведения видны другим пользователям и как управлять доступом к ним.' }))
 </script>

@@ -35,17 +35,14 @@ const flagsToList = (flags: PublicFlags): string[] => PROFILE_FIELDS.filter((k) 
 export const fetchPublicProfile = async (
   db: ReturnType<typeof useLayeroData>,
   id: string
-): Promise<ProfileDetails> => {
+): Promise<ProfileDetails | null> => {
   const { data, error } = await db<ProfileDetails>('rpc/get_public_profile', {
     method: 'POST',
     body: { uid: id },
     single: true
   })
-  if (error) {
-    console.error('Ошибка загрузки публичного профиля:', error)
-    return emptyDetails()
-  }
-  return normalizeDetails(data)
+  if (error) throw error
+  return data ? normalizeDetails(data) : null
 }
 
 const emptyDetails = (): ProfileDetails => ({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })

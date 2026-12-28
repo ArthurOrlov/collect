@@ -46,7 +46,7 @@
 const auth = useLayeroAuth()
 const user = useLayeroUser()
 
-useHead({ title: 'Новый пароль — lil collect' })
+useSeoMeta({ title: 'Новый пароль — lil collect', robots: 'noindex, nofollow' })
 
 const password = ref('')
 const repeat = ref('')

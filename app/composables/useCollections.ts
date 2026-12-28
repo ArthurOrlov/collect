@@ -35,23 +35,30 @@ export const useCollections = () => {
     collections.value = data || []
   }
 
-  const fetchRecommendedCollections = async (limit = 200) => {
+  const fetchRecommendedCollections = async (limit: number | 'all' = 200, strict = false) => {
     const userId = getUserId()
+    const pageSize = limit === 'all' ? 200 : limit
+    const records: Collection[] = []
+    while (true) {
+      const { data, error } = await db<Collection[]>('collections', {
+        query: {
+          is_public: 'eq.true',
+          user_id: userId ? 'neq.' + userId : undefined,
+          order: 'created_at.desc,id.desc',
+          limit: pageSize,
+          offset: records.length
+        }
+      })
 
-    const { data, error } = await db<Collection[]>('collections', {
-      query: {
-        is_public: 'eq.true',
-        user_id: userId ? 'neq.' + userId : undefined,
-        order: 'created_at.desc',
-        limit
+      if (error) {
+        if (strict) throw error
+        console.error('Ошибка загрузки рекомендуемых коллекций:', error.message)
+        return
       }
-    })
-
-    if (error) {
-      console.error('Ошибка загрузки рекомендуемых коллекций:', error.message)
-      return
+      records.push(...(data ?? []))
+      if (limit !== 'all' || !data || data.length < pageSize) break
     }
-    recommended.value = data || []
+    recommended.value = records
   }
 
   const fetchPublicCollectionsByUser = async (userId: string): Promise<Collection[]> => {
@@ -59,20 +66,14 @@ export const useCollections = () => {
       query: { user_id: 'eq.' + userId, is_public: 'eq.true', order: 'created_at.desc' }
     })
 
-    if (error) {
-      console.error('Ошибка загрузки публичных коллекций:', error.message)
-      return []
-    }
+    if (error) throw error
     return data || []
   }
 
   const fetchCollectionById = async (id: string): Promise<Collection | null> => {
     const { data, error } = await db<Collection>('collections', { single: true, query: { id: 'eq.' + id } })
 
-    if (error) {
-      console.error('Ошибка загрузки коллекции:', error.message)
-      return null
-    }
+    if (error) throw error
     return data
   }
 

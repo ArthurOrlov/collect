@@ -72,7 +72,7 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const { data: providers } = await useFetch('/api/providers')
 
-useHead({ title: 'Вход — lil collect' })
+useSeoMeta({ title: 'Вход — lil collect', robots: 'noindex, nofollow' })
 
 const redirectTo = computed(() => {
   const next = route.query.next
