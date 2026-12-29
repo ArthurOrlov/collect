@@ -19,10 +19,11 @@
 
           <PhotoPicker v-model="photos" :bulk="bulk" :limit="bulk ? remaining : 10" />
           <div class="marks">
-            <label v-for="label in ['Есть дубль', 'Ищу', 'Готов обменять']" :key="label" class="checkbox">
+            <label v-for="label in contactLabels" :key="label" class="checkbox">
               <input v-model="labels" type="checkbox" :value="label" /> {{ label }}
             </label>
           </div>
+          <small v-if="labels.length">На отмеченных карточках в публичной коллекции появится кнопка «Связаться с автором». Для связи используются только открытые телефон и почта из профиля.</small>
           <small v-if="bulk">Отметки применятся ко всем выбранным предметам.</small>
           <p v-if="progress" role="status">{{ progress }}</p>
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>

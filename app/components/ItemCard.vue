@@ -11,6 +11,12 @@
       <p v-if="item.description">{{ item.description }}</p>
     </div>
 
+    <AuthorContact
+      v-if="authorId && item.labels?.some(label => contactLabels.includes(label))"
+      :key="authorId"
+      :author-id="authorId"
+    />
+
     <div v-if="editable" class="item-actions">
       <button v-if="movable" type="button" class="grip" aria-label="Переместить карточку" title="Перетащите или используйте стрелки"
         @keydown.left.prevent="emit('move', -1)" @keydown.up.prevent="emit('move', -1)"
@@ -30,7 +36,7 @@
 <script setup lang="ts">
 import type { Item } from '~/composables/useItems'
 
-defineProps<{ item: Item; editable?: boolean; movable?: boolean }>()
+const props = defineProps<{ item: Item; authorId?: string; editable?: boolean; movable?: boolean }>()
 const emit = defineEmits<{
   move: [delta: number]
   edit: [item: Item]

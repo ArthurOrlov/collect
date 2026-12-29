@@ -88,6 +88,7 @@
           :key="item.id"
           :item="item"
           :editable="isOwner"
+          :author-id="collection.is_public && !isOwner ? collection.user_id : undefined"
           @edit="openEditForm"
           @delete="onDelete"
         />
