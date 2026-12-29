@@ -23,7 +23,7 @@
               <input v-model="labels" type="checkbox" :value="label" /> {{ label }}
             </label>
           </div>
-          <small v-if="labels.length">На отмеченных карточках в публичной коллекции появится кнопка «Связаться с автором». Для связи используются только открытые телефон и почта из профиля.</small>
+          <small v-if="labels.length">На отмеченных карточках в публичной коллекции появится кнопка «Связаться с автором». Для связи используются только публичные контакты из профиля.</small>
           <small v-if="bulk">Отметки применятся ко всем выбранным предметам.</small>
           <p v-if="progress" role="status">{{ progress }}</p>
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>

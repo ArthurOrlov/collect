@@ -14,6 +14,9 @@
         <button v-else-if="stats" type="button" class="btn btn-secondary" :disabled="pending" :aria-pressed="stats.subscribed" @click="toggleFollow">
           {{ stats.subscribed ? 'Отписаться' : 'Подписаться' }}
         </button>
+        <NuxtLink v-if="isOwner" to="/subscriptions" class="btn btn-secondary">
+          <AppIcon name="people" /> Мои подписки
+        </NuxtLink>
         <p v-if="failed" class="form-error" role="alert">Не удалось изменить подписку.</p>
         <button type="button" class="btn btn-primary" @click="showShare = true">
           <AppIcon name="share" />
@@ -23,14 +26,9 @@
     </ProfileBanner>
 
     <p v-if="details.about" class="me-about">{{ details.about }}</p>
-    <div v-if="details.phone || details.email || details.website" class="chips">
-      <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
-        <AppIcon name="phone" />
-        {{ details.phone }}
-      </a>
-      <a v-if="details.email" class="chip" :href="`mailto:${details.email}`">
-        <AppIcon name="mail" />
-        {{ details.email }}
+    <div v-if="contacts.length || details.website" class="chips">
+      <a v-for="link in contacts" :key="link.key" class="chip" :href="link.href" :target="link.target" rel="ugc noopener noreferrer">
+        <AppIcon :name="link.icon" /> {{ link.text }}
       </a>
       <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="ugc noopener noreferrer">
         <AppIcon name="globe" />
@@ -65,7 +63,6 @@
 
 <script setup lang="ts">
 import type { Collection } from '~/composables/useCollections'
-import type { ProfileDetails } from '~/composables/useUserProfile'
 
 definePageMeta({ alias: ['/@:id'] })
 const route = useRoute()
@@ -79,9 +76,9 @@ const profileId = ref('')
 const shortId = computed(() => profileId.value.slice(0, 4))
 
 const collections = ref<Collection[]>([])
-const details = ref<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
+const details = ref(emptyProfileDetails())
 
-const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
+const contacts = computed(() => profileContacts(details.value))
 
 const websiteHref = computed(() => {
   const url = details.value.website

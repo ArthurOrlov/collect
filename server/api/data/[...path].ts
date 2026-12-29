@@ -4,6 +4,7 @@ export default defineEventHandler(async (event) => {
   const publicRpc = ['rest/v1/rpc/collector_summary', 'rest/v1/rpc/get_public_profile', 'rest/v1/rpc/get_collection_likes'].includes(path)
   const rpc = publicRpc || [
     'rest/v1/rpc/set_collector_follow',
+    'rest/v1/rpc/my_subscriptions',
     'rest/v1/rpc/can_view_users',
     'rest/v1/rpc/admin_list_users',
     'rest/v1/rpc/get_collection_advice',

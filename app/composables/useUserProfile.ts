@@ -4,6 +4,9 @@ export interface ProfileDetails {
   avatar_file: string
   name: string
   phone: string
+  telegram: string
+  whatsapp: string
+  max_url: string
   email: string
   website: string
   about: string
@@ -11,21 +14,24 @@ export interface ProfileDetails {
 
 export type ProfileField = keyof ProfileDetails
 
-export const PROFILE_FIELDS: ProfileField[] = ['avatar_file', 'name', 'phone', 'email', 'website', 'about']
+export const PROFILE_FIELDS: ProfileField[] = ['avatar_file', 'name', 'phone', 'telegram', 'whatsapp', 'max_url', 'email', 'website', 'about']
 
 export type PublicFlags = Record<ProfileField, boolean>
 
-const emptyFlags = (): PublicFlags => ({
+export const emptyProfileFlags = (): PublicFlags => ({
   avatar_file: false,
   name: false,
   phone: false,
+  telegram: false,
+  whatsapp: false,
+  max_url: false,
   email: false,
   website: false,
   about: false
 })
 
 const normalizeFlags = (raw: string[] | null | undefined): PublicFlags => {
-  const flags = emptyFlags()
+  const flags = emptyProfileFlags()
   for (const key of raw ?? []) {
     if (key in flags) flags[key as ProfileField] = true
   }
@@ -47,12 +53,12 @@ export const fetchPublicProfile = async (
   return data ? normalizeDetails(data) : null
 }
 
-const emptyDetails = (): ProfileDetails => ({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
+export const emptyProfileDetails = (): ProfileDetails => ({ avatar_file: '', name: '', phone: '', telegram: '', whatsapp: '', max_url: '', email: '', website: '', about: '' })
 
 const normalizeDetails = (
   raw: Partial<Record<keyof ProfileDetails, string | null>> | null
 ): ProfileDetails => {
-  const base = emptyDetails()
+  const base = emptyProfileDetails()
   for (const key of Object.keys(base) as (keyof ProfileDetails)[]) {
     base[key] = (raw?.[key] ?? '').trim()
   }
@@ -113,12 +119,12 @@ export const useUserProfile = () => {
 
   const isPremium = computed(() => profile.value?.role === 'premium')
 
-  const details = ref(emptyDetails())
+  const details = ref(emptyProfileDetails())
   const settings = ref<CollectorSettings>({ username: null, cover_url: null, pinned_collection_id: null })
   const interests = ref<string[]>([])
   const localInterests = ref(false)
   const interestsKey = (id: string) => 'profile-interests:' + id
-  const publicFlags = ref(emptyFlags())
+  const publicFlags = ref(emptyProfileFlags())
   const detailsLoaded = ref(false)
 
   const fetchDetails = async () => {

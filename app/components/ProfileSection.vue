@@ -2,6 +2,9 @@
   <section class="profile">
     <div class="profile-top">
       <h2 class="section-title">Мой профиль</h2>
+      <NuxtLink v-if="!editing" to="/subscriptions" class="btn btn-secondary btn-sm">
+        <AppIcon name="people" /> Мои подписки
+      </NuxtLink>
       <button v-if="!editing" type="button" class="btn btn-secondary btn-sm" :disabled="!detailsLoaded" @click="startEdit">
         <AppIcon name="edit" />
         {{ hasData ? 'Редактировать' : 'Заполнить' }}
@@ -65,26 +68,6 @@
         </div>
         <div class="field-wrap">
           <label class="field">
-            <span class="field-label">Телефон</span>
-            <input :value="form.phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" placeholder="+7 (900) 000-00-00" @input="onPhoneInput" />
-          </label>
-          <label class="checkbox pub">
-            <input v-model="flags.phone" type="checkbox" />
-            <span>Показывать в публичном профиле</span>
-          </label>
-        </div>
-        <div class="field-wrap">
-          <label class="field">
-            <span class="field-label">Почта</span>
-            <input v-model="form.email" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com" />
-          </label>
-          <label class="checkbox pub">
-            <input v-model="flags.email" type="checkbox" />
-            <span>Показывать в публичном профиле</span>
-          </label>
-        </div>
-        <div class="field-wrap">
-          <label class="field">
             <span class="field-label">Сайт</span>
             <input v-model="form.website" type="text" inputmode="url" maxlength="200" placeholder="example.com" />
           </label>
@@ -94,6 +77,8 @@
           </label>
         </div>
       </div>
+
+      <ProfileContacts v-model="form" v-model:flags="flags" :disabled="saving" />
 
       <div class="field-wrap">
         <label class="field">
@@ -136,14 +121,9 @@
           </div>
         </div>
 
-        <div v-if="details.phone || details.email || details.website" class="chips">
-          <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
-            <AppIcon name="phone" />
-            {{ details.phone }}
-          </a>
-          <a v-if="details.email" class="chip" :href="`mailto:${details.email}`">
-            <AppIcon name="mail" />
-            {{ details.email }}
+        <div v-if="contacts.length || details.website" class="chips">
+          <a v-for="link in contacts" :key="link.key" class="chip" :href="link.href" :target="link.target" rel="ugc noopener noreferrer">
+            <AppIcon :name="link.icon" /> {{ link.text }}
           </a>
           <a v-if="details.website" class="chip" :href="websiteHref" target="_blank" rel="noopener noreferrer">
             <AppIcon name="globe" />
@@ -158,8 +138,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ProfileDetails, PublicFlags } from '~/composables/useUserProfile'
-
 import type { Collection } from '~/composables/useCollections'
 import type { CollectorSettings, CollectorSummary } from '~/composables/useCollector'
 const props = defineProps<{ extraTags: string[]; collections: Collection[] }>()
@@ -182,38 +160,17 @@ watch(interests, tags => emit('interests', tags))
 const editing = ref(false)
 const saving = ref(false)
 const error = ref('')
-const form = reactive<ProfileDetails>({ avatar_file: '', name: '', phone: '', email: '', website: '', about: '' })
-const flags = reactive<PublicFlags>({ avatar_file: false, name: false, phone: false, email: false, website: false, about: false })
+const form = ref(emptyProfileDetails())
+const flags = ref(emptyProfileFlags())
 
 const hasData = computed(() => !!settings.value.username || !!settings.value.cover_url || interests.value.length > 0 || Object.values(details.value).some(v => v))
 
-const phoneHref = computed(() => details.value.phone.replace(/[^\d+]/g, ''))
+const contacts = computed(() => profileContacts(details.value))
 
 const websiteHref = computed(() => {
   const url = details.value.website
   return /^https?:\/\//i.test(url) ? url : `https://${url}`
 })
-
-const formatPhone = (raw: string) => {
-  let digits = raw.replace(/\D/g, '')
-  if (!digits) return ''
-  if (digits[0] === '8') digits = `7${digits.slice(1)}`
-  else if (digits[0] !== '7') digits = `7${digits}`
-  const d = digits.slice(1, 11)
-  let out = '+7'
-  if (d.length) out += ` (${d.slice(0, 3)}`
-  if (d.length > 3) out += `) ${d.slice(3, 6)}`
-  if (d.length > 6) out += `-${d.slice(6, 8)}`
-  if (d.length > 8) out += `-${d.slice(8, 10)}`
-  return out
-}
-
-const onPhoneInput = (e: Event) => {
-  const el = e.target as HTMLInputElement
-  const formatted = formatPhone(el.value)
-  el.value = formatted
-  form.phone = formatted
-}
 
 const picker = ref<HTMLInputElement>()
 const avatar = ref<Blob>()
@@ -234,8 +191,8 @@ function cancelEdit() {
 
 function removeAvatar() {
   clearPreview()
-  form.avatar_file = ''
-  flags.avatar_file = false
+  form.value.avatar_file = ''
+  flags.value.avatar_file = false
   if (picker.value) picker.value.value = ''
 }
 
@@ -262,9 +219,8 @@ const startEdit = () => {
   Object.assign(draft, settings.value)
   if (props.collections.length && !publicCollections.value.some(c => c.id === draft.pinned_collection_id)) draft.pinned_collection_id = null
   draftInterests.value = [...interests.value]
-  Object.assign(form, details.value)
-  form.phone = formatPhone(details.value.phone)
-  Object.assign(flags, publicFlags.value)
+  Object.assign(form.value, details.value)
+  Object.assign(flags.value, publicFlags.value)
   error.value = ''
   editing.value = true
 }
@@ -276,18 +232,20 @@ const onSubmit = async () => {
     error.value = 'Обновление обложки, адреса и закреплённой коллекции пока недоступно. Обновите страницу и повторите попытку.'
     return
   }
-  if (form.phone && form.phone.replace(/\D/g, '').length < 11) {
-    error.value = 'Введите номер телефона полностью'
-    return
+  for (const { key, label, hint } of contactMethods) {
+    if (flags.value[key] && !contactHref(key, form.value[key])) {
+      error.value = `Проверьте поле «${label}». Пример — ${hint}`
+      return
+    }
   }
   saving.value = true
   error.value = ''
   try {
     if (avatar.value) {
-      form.avatar_file = await uploadAvatar(avatar.value)
+      form.value.avatar_file = await uploadAvatar(avatar.value)
       clearPreview()
     }
-    await saveDetails({ ...form }, { ...flags }, [...draftInterests.value], {
+    await saveDetails({ ...form.value }, { ...flags.value }, [...draftInterests.value], {
       ...draft, username: draft.username?.toLowerCase() || null
     })
     editing.value = false
@@ -309,13 +267,19 @@ onMounted(async () => {
 <style scoped>
 .profile { margin-bottom: 72px; }
 .profile-top {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
   margin-bottom: 24px;
 }
-.profile-top .section-title { margin-bottom: 0; }
+.profile-top .section-title { margin: 0 auto 0 0; }
+@media (max-width: 620px) {
+  .profile-top .section-title { width: 100%; }
+  .profile-top { gap: 8px; justify-content: flex-start; }
+  .profile-top .btn { padding-inline: 9px; font-size: 12px; }
+}
 
 select { width: 100%; padding: 14px; border: 0; border-radius: var(--radius); background: var(--surface-muted); color: var(--text); font: inherit; }
 small { color: var(--text-2); }

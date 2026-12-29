@@ -29,9 +29,11 @@
 Для галерей, профилей и подписок примените следующие миграции к существующей базе после `profile_public_fields.sql` и `collection_likes.sql`. Обновлённый `news_editor.sql` нужно выполнить повторно, чтобы редактор сохранял все фотографии.
 
 ```powershell
+npx layero db sql collect --file layero/profile_contacts.sql
 npx layero db sql collect --file layero/profile_interests.sql
 npx layero db sql collect --file layero/news_editor.sql
 npx layero db sql collect --file layero/collector_features.sql
+npx layero db sql collect --file layero/my_subscriptions.sql
 ```
 
 Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
