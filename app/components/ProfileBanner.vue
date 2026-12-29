@@ -1,7 +1,7 @@
 <template>
   <div class="banner" :class="{
     photo: !theme, compact,
-    illustrated: theme && theme.category !== 'Волны',
+    illustrated: theme?.category === 'Абстракция',
     scenic: theme?.category === 'Космос' || theme?.category === 'Природа'
   }">
     <img class="backdrop" :src="theme?.src || cover || undefined" alt="" />
@@ -66,13 +66,9 @@ const theme = computed(() => preset(props.cover))
   background: linear-gradient(95deg, #fffdf950 0%, #fffdf9dc 45%, transparent 70%);
 }
 .photo .backdrop, .scenic .backdrop { object-fit: cover; }
-.scenic { background: #f7f2eb; }
-.scenic .backdrop {
-  left: auto;
-  width: auto;
-  max-width: 100%;
-  object-position: 79% center;
-  mask-image: linear-gradient(to right, transparent, black 28%);
+.scenic .backdrop { object-position: 79% center; }
+@media (min-width: 761px) {
+  .scenic::after { background: linear-gradient(95deg, #fffdf920, #fffdf9ad 44%, transparent 68%); }
 }
 .photo::after { background: linear-gradient(100deg, #fffdf9fa, #fffdf9e6 52%, transparent 88%); }
 .identity { display: flex; align-items: center; gap: 22px; width: 58%; }
