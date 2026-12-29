@@ -50,6 +50,13 @@
       <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
       <path d="m13.5 6.5 4 4" />
     </template>
+    <template v-else-if="name === 'heart'">
+      <path d="M12 21 4 13C-3 6 6 0 12 7c6-7 15-1 8 6Z" />
+    </template>
+    <template v-else-if="name === 'people'">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20a7 6 0 0 1 14 0M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6" />
+    </template>
     <template v-else-if="name === 'leaf'">
       <path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15" />
       <path d="M5 19c3-5 6-8 10-10" />

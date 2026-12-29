@@ -2,6 +2,7 @@
   <div class="container page">
     <ProfileBanner
       heading
+      :rank="awards?.rank.name"
       :cover="stats?.cover_url"
       :avatar="details.avatar_file"
       :name="details.name || `Коллекционер #${shortId}`"
@@ -21,7 +22,7 @@
       </template>
     </ProfileBanner>
 
-    <p v-if="details.about" class="about">{{ details.about }}</p>
+    <p v-if="details.about" class="me-about">{{ details.about }}</p>
     <div v-if="details.phone || details.email || details.website" class="chips">
       <a v-if="details.phone" class="chip" :href="`tel:${phoneHref}`">
         <AppIcon name="phone" />
@@ -37,7 +38,7 @@
       </a>
     </div>
 
-    <CollectorStats v-if="stats" :stats="stats" :collections="collections.length" />
+    <CollectorStats v-if="stats && awards" :awards="awards" :stats="stats" :collections="collections.length" />
     <section v-if="pinned" class="pinned">
       <h2 class="section-title">Закреплённая коллекция</h2>
       <div class="grid"><CollectionCard :collection="pinned" /></div>
@@ -118,6 +119,7 @@ const profile = await usePublicRecord('profile', async key => {
 })
 profileId.value = profile.id
 const stats = ref(profile.stats)
+const awards = computed(() => stats.value && collectorAchievements(stats.value, collections.value.length))
 const pinned = computed(() => collections.value.find(c => c.id === stats.value?.pinned_collection_id))
 const otherCollections = computed(() => collections.value.filter(c => c !== pinned.value))
 const pending = ref(false)
@@ -154,13 +156,6 @@ usePageSeo(() => {
 
 <style scoped>
 .pinned { margin-bottom: 32px; }
-.about {
-  max-width: 640px;
-  margin-top: 20px;
-  line-height: 1.7;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .chip {
   display: inline-flex;

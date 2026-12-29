@@ -1,12 +1,15 @@
 <template>
-  <div class="banner" :class="{ photo: !theme, compact }">
+  <div class="banner" :class="{ photo: !theme, abstract: theme?.abstract, compact }">
     <img class="backdrop" :src="theme?.src || cover || undefined" alt="" />
     <div class="identity">
       <span class="portrait" aria-hidden="true">
         <ProfileAvatar :file="avatar" :preview="preview" :initial="name.charAt(0).toUpperCase()" />
       </span>
       <div class="caption">
-        <component :is="heading ? 'h1' : 'p'" class="name">{{ name }}</component>
+        <div class="name-row">
+          <component :is="heading ? 'h1' : 'p'" class="name">{{ name }}</component>
+          <span v-if="rank" class="rank">{{ rank }}</span>
+        </div>
         <slot />
       </div>
     </div>
@@ -19,6 +22,7 @@ const props = defineProps<{
   cover?: string | null
   avatar: string
   name: string
+  rank?: string
   preview?: string
   compact?: boolean
   heading?: boolean
@@ -54,6 +58,9 @@ const theme = computed(() => preset(props.cover))
   content: '';
   background: linear-gradient(105deg, #fffdf940 0%, #fffdf930 46%, transparent 70%);
 }
+.abstract::after {
+  background: linear-gradient(95deg, #fffdf950 0%, #fffdf9dc 45%, transparent 70%);
+}
 .photo .backdrop { object-fit: cover; }
 .photo::after { background: linear-gradient(100deg, #fffdf9fa, #fffdf9e6 52%, transparent 88%); }
 .identity { display: flex; align-items: center; gap: 22px; width: 58%; }
@@ -71,7 +78,10 @@ const theme = computed(() => preset(props.cover))
   box-shadow: var(--shadow-sm), 0 6px 24px #302f2b1a;
 }
 .caption { min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
-.name { margin: 0 0 4px; font: 600 clamp(25px, 3vw, 38px)/1.16 var(--font-display); letter-spacing: -.025em; }
+.name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 6px; }
+.rank { display: inline-flex; align-items: center; background: #fffdf9f5; color: var(--deep); font-weight: 600; font-size: 12px; border-radius: var(--pill); padding: 6px 12px; box-shadow: var(--shadow-sm); line-height: 1.35; }
+.rank::before { content: ''; background: var(--accent); width: 7px; height: 7px; border-radius: 50%; flex: none; margin-right: 7px; }
+.name { margin: 0; font: 600 clamp(25px, 3vw, 38px)/1.16 var(--font-display); letter-spacing: -.025em; }
 .actions { display: flex; flex-wrap: wrap; align-self: flex-end; justify-content: flex-end; gap: 10px; }
 .actions :deep(.btn-primary) { background: var(--deep); color: white; }
 .actions :deep(.btn-secondary) { background: var(--surface); }
@@ -85,9 +95,10 @@ const theme = computed(() => preset(props.cover))
   .identity { width: 100%; gap: 14px; }
   .portrait, .compact .portrait { width: 68px; border-width: 3px; font-size: 26px; }
   .caption { font-size: 13px; }
+  .rank { font-size: 11px; padding: 4px 8px; }
   .name, .compact .name { font-size: 21px; }
   .banner::after { background: linear-gradient(to bottom, #fffdf9c9, #fffdf9a8 50%, transparent 84%); }
-  .photo::after { background: linear-gradient(to bottom, #fffdf9f5, #fffdf9da 55%, #fffdf920); }
+  .abstract::after, .photo::after { background: linear-gradient(to bottom, #fffdf9f5, #fffdf9da 55%, #fffdf920); }
   .actions { width: 100%; gap: 8px; }
   .actions :deep(.btn) { flex: 1; padding-inline: 10px; font-size: 12px; }
   .banner:not(:has(.actions)) { padding-bottom: 66px; min-height: 164px; }

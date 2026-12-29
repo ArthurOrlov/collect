@@ -31,6 +31,7 @@
       </div>
       <ProfileCoverPicker
         v-model="draft.cover_url"
+        :rank="awards?.rank.name"
         :original="settings.cover_url"
         :name="(flags.name && form.name.trim()) || fallbackName"
         :username="draft.username"
@@ -122,7 +123,7 @@
     </form>
 
     <div v-else-if="detailsLoaded">
-      <ProfileBanner :cover="settings.cover_url" :avatar="details.avatar_file" :name="details.name || fallbackName">
+      <ProfileBanner :rank="awards?.rank.name" :cover="settings.cover_url" :avatar="details.avatar_file" :name="details.name || fallbackName">
         <NuxtLink v-if="settings.username" :to="'/@' + settings.username">@{{ settings.username }}</NuxtLink>
       </ProfileBanner>
       <div class="me-body">
@@ -152,7 +153,7 @@
       </div>
     </div>
 
-    <CollectorStats v-if="stats && !editing" :stats="stats" :collections="publicCollections.length" />
+    <CollectorStats v-if="stats && awards && !editing" :awards="awards" :stats="stats" :collections="publicCollections.length" />
   </section>
 </template>
 
@@ -170,6 +171,10 @@ const fallbackName = computed(() => 'Коллекционер #' + user.value?.i
 const draft = reactive<CollectorSettings>({ username: null, pinned_collection_id: null, cover_url: null })
 const emit = defineEmits<{ interests: [tags: string[]]; settings: [value: CollectorSettings] }>()
 const { details, settings, interests, localInterests, publicFlags, detailsLoaded, fetchDetails, saveDetails } = useUserProfile()
+const awards = computed(() => stats.value && collectorAchievements({
+  ...stats.value, ...settings.value,
+  pinned_collection_id: publicCollections.value.find(c => c.id === settings.value.pinned_collection_id)?.id ?? null
+}, publicCollections.value.length))
 const draftInterests = ref<string[]>([])
 watch(settings, value => emit('settings', value))
 watch(interests, tags => emit('interests', tags))
@@ -347,15 +352,6 @@ small { color: var(--text-2); }
 .avatar-field > div { min-width: 0; }
 .avatar-field .pub { margin-top: 10px; }
 .me-body { min-width: 0; padding-top: 4px; }
-.me-about {
-  max-width: 640px;
-  margin-top: 8px;
-  font-size: 15px;
-  line-height: 1.75;
-  color: var(--text-2);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -378,7 +374,8 @@ small { color: var(--text-2); }
 }
 .chip .icon { width: 16px; height: 16px; color: var(--accent-ink); }
 .interests { margin-top: 18px; }
-.interests .chips { margin-top: 8px; }
+.interests .chips { margin-top: 10px; gap: 10px; }
+.interests .chip { font-weight: 600; color: var(--deep); background: var(--surface); border: 1px solid var(--sage-deep); padding: 7px 14px; }
 a.chip:hover {
   background: var(--sage);
   transform: translateY(-2px);

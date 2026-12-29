@@ -200,6 +200,17 @@ html.no-scroll body { overflow: hidden; }
 .page-header h1 { font-size: 34px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
+.me-about {
+  max-width: 76ch;
+  margin: 22px 0 8px clamp(4px, 1.2vw, 16px);
+  padding: 6px 0 6px clamp(16px, 2vw, 26px);
+  border-left: 4px solid var(--sage-deep);
+  font-size: clamp(16px, 1.5vw, 18px);
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .section-title {
   display: flex;
   align-items: center;

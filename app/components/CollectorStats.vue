@@ -1,39 +1,66 @@
 <template>
   <section class="stats" aria-label="Статистика коллекционера">
     <dl>
-      <div v-for="(value, label) in counts" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      <div v-for="entry in counts" :key="entry.label">
+        <dt><AppIcon :name="entry.icon" />{{ entry.label }}</dt>
+        <dd>{{ entry.value }}</dd>
+      </div>
     </dl>
-    <div v-if="badges.length" class="tag-list">
-      <span v-for="[name, goal] in badges" :key="name" class="tag" :title="goal">★ {{ name }}</span>
+    <div class="achievements">
+      <div class="heading">
+        <h2>Достижения <span>{{ awards.earned.length }} / {{ awards.goals.length }}</span></h2>
+        <NuxtLink :to="awards.path" class="all">Все достижения <AppIcon name="arrow" /></NuxtLink>
+      </div>
+      <div v-if="awards.earned.length" class="tag-list">
+        <NuxtLink v-for="goal in awards.earned" :key="goal.id" :to="awards.path + '#' + goal.id" :title="goal.description">
+          <AchievementBadge :name="goal.name" />
+        </NuxtLink>
+      </div>
+      <p v-else>Первая публичная коллекция принесёт награду «Первая витрина».</p>
     </div>
-    <small v-else>Значок «Первый экспонат» появится после добавления предмета в публичную коллекцию.</small>
   </section>
 </template>
+
 <script setup lang="ts">
 import type { CollectorSummary } from '~/composables/useCollector'
-const props = defineProps<{ stats: CollectorSummary; collections: number }>()
-const counts = computed(() => ({
-  'Публичные коллекции': props.collections,
-  'Предметы': props.stats.items,
-  'Лайки': props.stats.likes,
-  'Подписчики': props.stats.followers,
-  'Подписки': props.stats.following
-}))
-const badges = computed(() => {
-  const earned: [string, string][] = []
-  if (props.stats.items) earned.push(['Первый экспонат', '1 предмет в публичной коллекции'])
-  if (props.collections >= 3) earned.push(['Три витрины', '3 публичные коллекции'])
-  if (props.stats.items >= 25) earned.push(['Собиратель', '25 публичных предметов'])
-  if (props.stats.likes >= 10) earned.push(['Признание', '10 лайков'])
-  if (props.stats.followers >= 5) earned.push(['Круг друзей', '5 подписчиков'])
-  return earned
-})
+import type { CollectorAchievements } from '~/utils/achievements'
+const props = defineProps<{ stats: CollectorSummary; collections: number; awards: CollectorAchievements }>()
+const counts = computed(() => [
+  { label: 'Публичные коллекции', value: props.collections, icon: 'layers' },
+  { label: 'Предметы', value: props.stats.items, icon: 'tag' },
+  { label: 'Лайки', value: props.stats.likes, icon: 'heart' },
+  { label: 'Подписчики', value: props.stats.followers, icon: 'people' },
+  { label: 'Подписки', value: props.stats.following, icon: 'compass' }
+])
 </script>
+
 <style scoped>
-.stats { margin: 20px 0 32px; }
-dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 16px; }
-dl div { display: flex; flex-direction: column-reverse; gap: 3px; }
-dt, small { color: var(--text-2); font-size: 13px; }
-dd { margin: 0; font: 600 24px var(--font-display); color: var(--accent-ink); }
-.tag { background: var(--sun); color: var(--deep); padding: 5px 12px; }
+.stats { margin: 28px 0 40px; }
+dl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+dl div { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 18px; border-radius: var(--radius-lg); background: var(--accent-soft); }
+dl div:nth-child(2) { background: #e4eff7; }
+dl div:nth-child(3) { background: #fbe4df; }
+dl div:nth-child(4) { background: #ede6f5; }
+dl div:nth-child(5) { background: #fcebcf; }
+dt { font-size: 13px; line-height: 1.4; }
+.icon { width: 18px; height: 18px; }
+dt .icon { position: absolute; top: 16px; right: 14px; opacity: .7; width: 23px; height: 23px; }
+dd { margin: 0; font: 600 30px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.achievements { margin-top: 16px; background: var(--surface); padding: clamp(18px, 3vw, 30px); border: 1px solid var(--border); border-radius: var(--radius-xl); }
+.heading, .all { display: flex; align-items: center; gap: 8px; }
+.heading { justify-content: space-between; flex-wrap: wrap; }
+h2 { font-size: 21px; }
+h2 span { font: 500 14px var(--font); margin-left: 6px; color: var(--text-2); }
+.all { color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+.all:hover { text-decoration: underline; }
+.tag-list { gap: 25px 22px; margin: 28px 0 5px 8px; }
+.tag-list a { border-radius: var(--pill); transition: transform .18s; }
+.tag-list a:hover { transform: translateY(-2px); }
+p { margin-top: 16px; font-size: 14px; color: var(--text-2); }
+@media (max-width: 760px) {
+  dl { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  dl div { grid-column: span 2; padding: 14px; }
+  dl div:first-child { grid-column: 1 / -1; }
+  dd { font-size: 25px; }
+}
 </style>
