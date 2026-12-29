@@ -1,5 +1,9 @@
 <template>
-  <div class="banner" :class="{ photo: !theme, abstract: theme?.abstract, compact }">
+  <div class="banner" :class="{
+    photo: !theme, compact,
+    illustrated: theme && theme.category !== 'Волны',
+    scenic: theme?.category === 'Космос' || theme?.category === 'Природа'
+  }">
     <img class="backdrop" :src="theme?.src || cover || undefined" alt="" />
     <div class="identity">
       <span class="portrait" aria-hidden="true">
@@ -58,10 +62,18 @@ const theme = computed(() => preset(props.cover))
   content: '';
   background: linear-gradient(105deg, #fffdf940 0%, #fffdf930 46%, transparent 70%);
 }
-.abstract::after {
+.illustrated::after {
   background: linear-gradient(95deg, #fffdf950 0%, #fffdf9dc 45%, transparent 70%);
 }
-.photo .backdrop { object-fit: cover; }
+.photo .backdrop, .scenic .backdrop { object-fit: cover; }
+.scenic { background: #f7f2eb; }
+.scenic .backdrop {
+  left: auto;
+  width: auto;
+  max-width: 100%;
+  object-position: 79% center;
+  mask-image: linear-gradient(to right, transparent, black 28%);
+}
 .photo::after { background: linear-gradient(100deg, #fffdf9fa, #fffdf9e6 52%, transparent 88%); }
 .identity { display: flex; align-items: center; gap: 22px; width: 58%; }
 .portrait {
@@ -98,7 +110,7 @@ const theme = computed(() => preset(props.cover))
   .rank { font-size: 11px; padding: 4px 8px; }
   .name, .compact .name { font-size: 21px; }
   .banner::after { background: linear-gradient(to bottom, #fffdf9c9, #fffdf9a8 50%, transparent 84%); }
-  .abstract::after, .photo::after { background: linear-gradient(to bottom, #fffdf9f5, #fffdf9da 55%, #fffdf920); }
+  .illustrated::after, .photo::after { background: linear-gradient(to bottom, #fffdf9f5, #fffdf9da 55%, #fffdf920); }
   .actions { width: 100%; gap: 8px; }
   .actions :deep(.btn) { flex: 1; padding-inline: 10px; font-size: 12px; }
   .banner:not(:has(.actions)) { padding-bottom: 66px; min-height: 164px; }
