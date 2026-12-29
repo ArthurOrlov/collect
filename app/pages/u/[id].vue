@@ -14,6 +14,9 @@
         <button v-else-if="stats" type="button" class="btn btn-secondary" :disabled="pending" :aria-pressed="stats.subscribed" @click="toggleFollow">
           {{ stats.subscribed ? 'Отписаться' : 'Подписаться' }}
         </button>
+        <a v-if="chatEnabled && !isOwner" class="btn btn-secondary" :href="'/messages?with=' + profileId">
+          <AppIcon name="chat" /> Написать
+        </a>
         <p v-if="failed" class="form-error" role="alert">Не удалось изменить подписку.</p>
         <button type="button" class="btn btn-primary" @click="showShare = true">
           <AppIcon name="share" />
@@ -72,6 +75,7 @@ const route = useRoute()
 const byName = route.path.startsWith('/@')
 const { summary, follow } = useCollector()
 const user = useLayeroUser()
+const { enabled: chatEnabled } = useChat()
 const db = useLayeroData()
 const { fetchPublicCollectionsByUser } = useCollections()
 

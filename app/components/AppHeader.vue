@@ -16,6 +16,7 @@
 
       <div class="header-actions">
         <template v-if="user">
+          <ChatLink :key="user.id" />
           <NuxtLink to="/my" class="btn btn-primary btn-sm">Мои коллекции</NuxtLink>
           <button type="button" class="btn btn-ghost btn-sm" @click="logout">Выйти</button>
         </template>

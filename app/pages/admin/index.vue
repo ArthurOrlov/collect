@@ -3,6 +3,7 @@
     <NuxtLink class="btn btn-link" to="/my">Мои коллекции</NuxtLink>
     <div class="page-header">
       <h1>Пользователи <span v-if="result">· {{ result.total }}</span></h1>
+      <a class="btn btn-secondary" href="/admin/reports">Жалобы на сообщения</a>
       <NuxtLink v-if="editor" class="btn btn-secondary" to="/admin/news">Управление новостями</NuxtLink>
     </div>
     <form @submit.prevent="filter">
